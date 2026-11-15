@@ -461,7 +461,57 @@ const VIEWS = {
 };
 const VIEW_NAMES = { general: "General", tope: "Tope y sensor", camara: "Cámara superior", rasante: "Luz rasante", perfil: "Perfil", canto: "Canto", edge: "Edge", monitor: "Monitor", semaforo: "Semáforo" };
 
-// ---------------------------------------------------------------- modelo y animación
+// ---------------------------------------------------------------- guion de la presentación
+// Escena 1 recorre todos los pasos con calma; las demás se detienen solo en el paso que explica su defecto.
+const LONG = { intro: 4.6, coloca: 3.4, sensor: 2.8, A1: 4.0, A2: 4.0, A3: 4.2, A4: 3.8, voltea: 3.8, B1: 0.9, B2: 0.9, B3: 0.9, B4: 0.9, infer: 3.6, veredicto: 4.4, retira: 2.8 };
+const SHORT = { coloca: 3.0, sensor: 0.6, A1: 0.6, A2: 0.6, A3: 0.6, A4: 0.6, voltea: 1.8, B1: 0.45, B2: 0.45, B3: 0.45, B4: 0.45, infer: 1.0, veredicto: 4.2, retira: 1.4 };
+const FOLLOW = { intro: "general", coloca: "tope", sensor: "tope", A1: "camara", A2: "rasante", A3: "perfil", A4: "canto", voltea: "general", B1: "general", B2: "general", B3: "general", B4: "general", infer: "edge", veredicto: "monitor", retira: "general" };
+const ADDED = { voltea: 2.0, B1: 0.125, B2: 0.125, B3: 0.125, B4: 0.125, retira: 1.0 };
+
+const SCENES = [
+  { name: "Recorrido completo", sub: "Una pieza sin defectos, paso a paso: así inspeccionaría la cuna cada machete.", focus: "all",
+    lift: 0, golpe: false, caraB: false, verdict: "OK", l1: "OK", l2: "sin defectos", dest: "montón OK",
+    final: "OK: semáforo verde. El resultado y las imágenes quedan en el historial de la UI." },
+  { name: "Golpe", sub: "Una abolladura no cambia de color: solo la luz rasante la delata.", focus: ["A2"],
+    lift: 0, golpe: true, caraB: false, verdict: "DEFECTO", l1: "DEFECTO", l2: "golpe", dest: "caja de reproceso",
+    final: "DEFECTO: EfficientAD marca el golpe en la captura con luz rasante. La pieza va a reproceso." },
+  { name: "Muestreo de cara B", sub: "Voltear cuesta ≈ 2 s: solo 1 de cada 10 piezas se revisa por las dos caras.", focus: ["voltea"],
+    lift: 0, golpe: false, caraB: true, verdict: "OK", l1: "OK", l2: "2 caras", dest: "montón OK",
+    final: "OK en las dos caras. En el piloto se voltea el 100 % para medir si la cara B aporta defectos." },
+  { name: "Torcido", sub: "La punta se levanta del granito: el contraluz de perfil mide la flecha en mm.", focus: ["A3"],
+    lift: 3.4, golpe: false, caraB: false, verdict: "DEFECTO", l1: "DEFECTO", l2: "torcido 3,4 mm", dest: "caja de reproceso",
+    final: "DEFECTO: flecha de 3,4 mm, sobre el umbral de 3,0 mm (ilustrativo hasta que IMACASA confirme la tolerancia)." },
+  { name: "Revisar", sub: "Cuando la medida queda cerca del límite, decide el instrumento.", focus: ["A3"],
+    lift: 3.2, golpe: false, caraB: false, verdict: "REVISAR", l1: "REVISAR", l2: "3,2 mm: galga", dest: "galga y calibrador",
+    final: "REVISAR: 3,2 mm queda dentro de ±0,3 mm del límite. Se confirma con galga o calibrador sobre el granito." },
+];
+for (const [i, sc] of SCENES.entries()) {
+  const ids = ["coloca", "sensor", "A1", "A2", "A3", "A4", ...(sc.caraB ? ["voltea", "B1", "B2", "B3", "B4"] : []), "infer", "veredicto", "retira"];
+  sc.beats = [];
+  if (i === 0) sc.beats.push(["intro", LONG.intro, "general", 1, 0]);
+  for (const id of ids) {
+    const long = sc.focus === "all" || sc.focus.includes(id) || id === "veredicto";
+    const dur = sc.focus === "all" || sc.focus.includes(id) ? LONG[id] : SHORT[id];
+    sc.beats.push([id, dur, long ? FOLLOW[id] : "general", long ? 1 : 0, ADDED[id] || 0]);
+  }
+  sc.total = sc.beats.reduce((acc, b) => acc + b[1], 0);
+}
+
+const NOTES = {
+  intro: ["Prueba de concepto", ""],
+  coloca: ["Apoyar", "El operario termina de enderezar y apoya la hoja contra los pines de tope, sobre la placa de granito."],
+  sensor: ["Sensor de presencia", "Un sensor junto al tope detecta la hoja asentada y dispara las capturas. Nadie pulsa nada."],
+  c1: ["Luz difusa", "Luz pareja y cámara superior de 12 MP (0,17 mm/px): huellas, mal pulido y hoja quemada (color)."],
+  c2: ["Luz rasante", "Barras a ≈ 12° sobre la placa: el relieve proyecta sombra. Así aparecen golpes, poros y ampollas."],
+  c3: ["Perfil a contraluz", "Cámara a ras de placa contra el panel encendido: donde la hoja no toca el granito, pasa luz. Torcido y ondulado, medidos en mm."],
+  c4: ["Canto a contraluz", "Desde la punta, contra el panel del extremo: un arco hacia un solo lado es enconchado."],
+  voltea: ["Voltear (muestreo)", "Voltear cuesta ≈ 2 s, por eso la cara B se revisa solo en 1 de cada 10 piezas."],
+  infer: ["Inferencia en el edge", "La Jetson Orin NX decide en ≈ 0,8 s mientras el operario ya toma la siguiente hoja: nadie espera a la IA."],
+  veredicto: ["Veredicto", ""],
+  retira: ["Deslizar", "La pieza va al montón o a reproceso. Es el único movimiento extra de rutina: ≈ 1 s por pieza, a medir."],
+};
+
+// ---------------------------------------------------------------- estilos
 const PAGE_CSS = `
 .lx{--lx-glow:#ffc531;--lx-bloom:#ffcf4a;--lx-rec:#e5484d;--lx-ok:#30a46c;--lx-rev:#f0a020;--lx-def:#e5484d;--lx-screen:#15191e;--lx-text:#d8dee6}
 .iso[data-theme="dark"] .lx{--lx-glow:#ffd257;--lx-bloom:#ffc93d;--lx-screen:#07090b}
@@ -482,69 +532,74 @@ const PAGE_CSS = `
 .lx .lx-screen-text.lx-small{font-weight:400}
 .lx .lx-screen-text[data-v="OK"]{fill:var(--lx-ok)}.lx .lx-screen-text[data-v="REVISAR"]{fill:var(--lx-rev)}.lx .lx-screen-text[data-v="DEFECTO"]{fill:var(--lx-def)}
 .lx .lx-dent{opacity:0}
-.lx .iso-stage{outline:none;touch-action:pan-y;cursor:zoom-in;overflow:hidden}
-.lx .iso-stage[data-zoomed]{cursor:zoom-out}
-.lx .iso-stage:focus-visible{outline:1px solid var(--anatomy-muted);outline-offset:6px}
-.lx .lx-row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0;list-style:none;align-items:center}
-.lx .lx-row .lx-lab{font:10.5px var(--anatomy-mono);color:var(--anatomy-muted);text-transform:uppercase;letter-spacing:.08em;margin-right:4px}
-.lx .lx-steps li{font:11px var(--anatomy-mono);color:var(--anatomy-muted);padding:2px 8px;border:1px solid var(--anatomy-faint);border-radius:3px;transition:color .2s,border-color .2s,background .2s}
-.lx .lx-steps li[data-on]{color:var(--anatomy-strong);border-color:var(--anatomy-mid);background:var(--anatomy-page)}
-.lx .lx-steps li[data-skip]{text-decoration:line-through;opacity:.55}
-.lx .lx-row button{font:11px var(--anatomy-mono);color:var(--anatomy-text);background:none;border:1px solid var(--anatomy-faint);border-radius:3px;padding:3px 9px;cursor:pointer}
-.lx .lx-row button[aria-pressed="true"]{color:var(--anatomy-strong);border-color:var(--anatomy-mid);background:var(--anatomy-page)}
-.lx .lx-head{display:grid;gap:2px;margin:0 0 18px;font-size:13px;color:var(--anatomy-muted)}
-.lx .lx-head b{font:600 13px var(--anatomy-mono);color:var(--anatomy-strong);letter-spacing:.03em}
-.lx .lx-head a{color:var(--anatomy-text)}
-.lx .lx-note{margin:14px 0 0;padding:10px 12px;border-left:2px solid var(--anatomy-mid);background:var(--anatomy-page);min-height:74px}
-.lx .lx-note b{display:block;font:600 12px var(--anatomy-mono);color:var(--anatomy-strong);letter-spacing:.04em;text-transform:uppercase;margin-bottom:3px}
-.lx .lx-note span{font-size:13.5px;line-height:1.5;color:var(--anatomy-text)}
-.lx .lx-note em{font-style:normal;color:var(--anatomy-strong)}
-.lx .lx-play button{min-width:34px}
-@media (max-width:560px){.lx .lx-steps li,.lx .lx-row button{font-size:10px}.lx .lx-note{min-height:96px}}
+
+/* ---- presentación a pantalla completa ---- */
+.iso-page{width:100%!important;margin:0!important}
+.pres{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:100vh;height:100dvh;background:var(--anatomy-card)}
+.pres-top{display:flex;align-items:center;gap:18px;padding:14px 24px;border-bottom:1px solid var(--anatomy-faint);flex-wrap:wrap}
+.pres-brand{display:grid;line-height:1.25}
+.pres-brand b{font:600 13px var(--anatomy-mono);color:var(--anatomy-strong);letter-spacing:.04em}
+.pres-brand span{font-size:12px;color:var(--anatomy-muted)}
+.pres-scenes{display:flex;gap:6px;margin:0 auto;padding:0;list-style:none;flex-wrap:wrap}
+.pres-scenes button{font:12px var(--anatomy-mono);color:var(--anatomy-muted);background:none;border:1px solid var(--anatomy-faint);border-radius:999px;padding:5px 12px;cursor:pointer;transition:all .2s}
+.pres-scenes button[aria-pressed="true"]{color:var(--anatomy-card);background:var(--anatomy-strong);border-color:var(--anatomy-strong)}
+.pres-tools{display:flex;gap:6px;align-items:center}
+.pres button.tool,.pres a.tool{font:11.5px var(--anatomy-mono);color:var(--anatomy-text);background:none;border:1px solid var(--anatomy-faint);border-radius:4px;padding:5px 10px;cursor:pointer;text-decoration:none}
+.pres button.tool[aria-pressed="true"]{color:var(--anatomy-strong);border-color:var(--anatomy-mid)}
+.pres-stage{position:relative;overflow:hidden;outline:none}
+.pres-stage svg.iso-svg{width:100%;height:100%}
+.pres-overlay{position:absolute;inset:0;display:grid;place-items:center;padding:24px;background:color-mix(in srgb,var(--anatomy-card) 86%,transparent);opacity:0;pointer-events:none;transition:opacity .6s}
+.pres-overlay[data-on]{opacity:1}
+.pres-overlay div{max-width:940px;text-align:center}
+.pres-overlay small{display:block;font:12px var(--anatomy-mono);color:var(--anatomy-muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:14px}
+.pres-overlay h1{font-size:clamp(26px,3.6vw,44px);line-height:1.12;margin:0 0 14px;color:var(--anatomy-strong);font-weight:650}
+.pres-overlay p{font-size:clamp(15px,1.6vw,19px);margin:0 auto 10px;color:var(--anatomy-text);max-width:620px}
+.pres-overlay p.fine{font:11.5px var(--anatomy-mono);color:var(--anatomy-muted);margin-top:18px}
+.pres-card{position:absolute;left:24px;top:22px;max-width:min(460px,70%);padding:14px 18px;border-radius:6px;background:var(--anatomy-strong);color:var(--anatomy-card);opacity:0;transform:translateY(-8px);transition:opacity .45s,transform .45s;pointer-events:none}
+.pres-card[data-on]{opacity:1;transform:none}
+.pres-card small{display:block;font:11px var(--anatomy-mono);letter-spacing:.12em;text-transform:uppercase;opacity:.7;margin-bottom:4px}
+.pres-card b{display:block;font-size:22px;line-height:1.2;margin-bottom:4px}
+.pres-card span{font-size:14px;line-height:1.45;opacity:.9}
+.pres-verdict{position:absolute;right:24px;top:22px;font:700 clamp(18px,2.4vw,28px) var(--anatomy-mono);letter-spacing:.06em;padding:8px 16px;border-radius:6px;color:#fff;opacity:0;transform:translateY(-8px);transition:opacity .4s,transform .4s}
+.pres-verdict[data-on]{opacity:1;transform:none}
+.pres-verdict[data-v="OK"]{background:var(--lx-ok)}.pres-verdict[data-v="DEFECTO"]{background:var(--lx-def)}.pres-verdict[data-v="REVISAR"]{background:var(--lx-rev)}
+.pres-caption{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;align-items:baseline;padding:14px 28px 10px;border-top:1px solid var(--anatomy-faint);min-height:88px}
+.pres-caption b{font:600 13px var(--anatomy-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--anatomy-strong);white-space:nowrap}
+.pres-caption span{font-size:clamp(16px,1.55vw,21px);line-height:1.45;color:var(--anatomy-strong)}
+.pres-caption em{grid-column:2;font:11.5px var(--anatomy-mono);font-style:normal;color:var(--anatomy-muted)}
+.pres-bottom{display:flex;align-items:center;gap:14px;padding:10px 24px 14px;flex-wrap:wrap}
+.pres-progress{flex:1 1 320px;display:flex;gap:4px;min-width:200px}
+.pres-progress button{position:relative;height:6px;border:0;padding:0;border-radius:3px;background:var(--anatomy-faint);cursor:pointer;overflow:hidden}
+.pres-progress button i{position:absolute;inset:0 auto 0 0;width:0;background:var(--anatomy-mid)}
+.pres-progress button[aria-pressed="true"] i{background:var(--anatomy-strong)}
+.pres-ctrl{display:flex;gap:6px;align-items:center}
+.pres-ctrl button.tool{min-width:36px}
+.pres-explore{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.pres-explore span{font:10.5px var(--anatomy-mono);color:var(--anatomy-muted);text-transform:uppercase;letter-spacing:.08em}
+.pres-explore button{font:11px var(--anatomy-mono);color:var(--anatomy-muted);background:none;border:1px solid var(--anatomy-faint);border-radius:4px;padding:3px 8px;cursor:pointer}
+.pres-explore button[aria-pressed="true"]{color:var(--anatomy-strong);border-color:var(--anatomy-mid)}
+.pres-readout{font:11px var(--anatomy-mono);color:var(--anatomy-muted);margin-left:auto}
+@media (max-width:760px){.pres{height:auto;min-height:100dvh;grid-template-rows:auto 62vh auto auto}.pres-scenes{margin:0}.pres-caption{grid-template-columns:1fr}.pres-caption em{grid-column:1}.pres-card{left:12px;top:12px}.pres-verdict{right:12px;top:auto;bottom:12px}.pres-readout{margin-left:0}}
 `;
 
 const MODEL = {
-  // caraB: true = esta pieza cae en el muestreo de la cara B (1 de cada 10 en planta; aquí 1 de 5 para mostrarlo)
-  scen: [
-    { name: "OK", lift: 0, golpe: false, caraB: false, verdict: "OK", l1: "OK", l2: "sin defectos", read: "OK · sin defectos", dest: "montón OK" },
-    { name: "Golpe", lift: 0, golpe: true, caraB: false, verdict: "DEFECTO", l1: "DEFECTO", l2: "golpe", read: "DEFECTO · golpe en cara A (luz rasante)", dest: "caja de reproceso" },
-    { name: "OK · muestreo cara B", lift: 0, golpe: false, caraB: true, verdict: "OK", l1: "OK", l2: "2 caras", read: "OK · cara A y cara B sin defectos", dest: "montón OK" },
-    { name: "Torcido", lift: 3.4, golpe: false, caraB: false, verdict: "DEFECTO", l1: "DEFECTO", l2: "torcido 3,4 mm", read: "DEFECTO · flecha 3,4 mm > 3,0 mm", dest: "caja de reproceso" },
-    { name: "Revisar", lift: 3.2, golpe: false, caraB: false, verdict: "REVISAR", l1: "REVISAR", l2: "3,2 mm: galga", read: "REVISAR · flecha 3,2 mm, a ±0,3 del límite", dest: "galga y calibrador" },
-  ],
-  // [id, segundos de animación, segundos añadidos al operario]
-  phases: [
-    ["coloca", 1.7, 0], ["sensor", 0.5, 0],
-    ["A1", 0.9, 0], ["A2", 0.9, 0], ["A3", 0.9, 0], ["A4", 0.9, 0],
-    ["voltea", 1.8, 2.0], ["B1", 0.55, 0.125], ["B2", 0.55, 0.125], ["B3", 0.55, 0.125], ["B4", 0.55, 0.125],
-    ["infer", 1.1, 0], ["veredicto", 2.4, 0], ["retira", 1.3, 1.0],
-  ],
-  notes: {
-    coloca: ["Apoyar", "El operario termina de enderezar y apoya la hoja contra los pines de tope, sobre la placa de granito: el mismo plano de referencia que hoy se usa para revisar a ojo."],
-    sensor: ["Sensor de presencia", "Un sensor junto al pin detecta la hoja asentada y dispara las capturas. Nadie pulsa nada; el pedal queda de respaldo."],
-    c1: ["Luz difusa", "Las barras con difusor iluminan de forma pareja y la cámara superior de 12 MP (0,17 mm/px) toma la cara completa. Sirve para huellas, mal pulido y hoja quemada (color)."],
-    c2: ["Luz rasante", "Las barras a ≈ 12° sobre la placa hacen que el relieve proyecte sombra: golpes, poros y ampollas aparecen aunque no cambien de color. EfficientAD marca la zona anómala."],
-    c3: ["Perfil a contraluz", "La cámara a ras de placa mira hacia el panel encendido: donde la hoja no toca el granito, pasa luz. Así se mide en mm la flecha del torcido y el ondulado, lo que hoy se juzga a ojo."],
-    c4: ["Canto a contraluz", "Desde la punta se ve la sección transversal contra el panel del extremo: un arco hacia un solo lado es enconchado; si alterna, es ondulado."],
-    voltea: ["Cara B por muestreo", "Voltear cuesta ≈ 2 s, por eso solo se hace en 1 de cada 10 piezas. En el piloto se voltea el 100 % para medir cuántos defectos aparecen solo en la cara B."],
-    infer: ["Inferencia en el edge", "Una Jetson Orin NX analiza las imágenes en ≈ 0,8 s mientras el operario ya toma la siguiente hoja: nadie espera a la IA. Si el edge falla, la pieza sigue marcada «sin inspeccionar»."],
-    veredicto: ["Veredicto", "El semáforo y el monitor muestran OK, DEFECTO o REVISAR, y el resultado con sus imágenes va al historial de la UI. REVISAR = medida cerca del límite: se confirma con galga o calibrador."],
-    retira: ["Deslizar", "La pieza va al montón si está OK o a la caja de reproceso si no. Es el único movimiento extra de rutina: ≈ 1 s por pieza, a medir con cronometraje en el piloto."],
-  },
+  scenes: SCENES,
+  notes: NOTES,
   views: { 1: ["difusa", "superior · luz difusa"], 2: ["rasante", "superior · luz rasante"], 3: ["perfil", "perfil a contraluz"], 4: ["canto", "canto a contraluz"] },
   led: { difusa: "top", rasante: "top", perfil: "perfil", canto: "canto" },
-  follow: { coloca: "tope", sensor: "tope", A1: "camara", A2: "rasante", A3: "perfil", A4: "canto", voltea: "general", B1: "camara", B2: "rasante", B3: "perfil", B4: "canto", infer: "edge", veredicto: "monitor", retira: "general" },
   VIEWS,
 };
 
+// ---------------------------------------------------------------- bucle de la presentación
 const live = `
 const P = ${JSON.stringify(P)};
 const M = ${JSON.stringify(MODEL)};
 const PT = ${PT}, EDGE = ${JSON.stringify(EDGE)}, EXAG = ${EXAG}, W = ${WIDTH}, H = ${HEIGHT};
-const root = document.querySelector(".lx");
-const stage = root.querySelector(".iso-stage");
+const root = document.querySelector(".pres");
+const stage = root.querySelector(".pres-stage");
 const svg = stage.querySelector("svg");
-const readout = root.querySelector("[data-readout]");
+const $ = (sel) => root.querySelector(sel);
+const readout = $("[data-readout]");
 const bladeG = svg.querySelector('[data-part="blade"]');
 const shapes = [...svg.querySelectorAll("[data-shape]")];
 const gap = svg.querySelector("[data-gap]");
@@ -555,13 +610,13 @@ for (const el of svg.querySelectorAll("[data-light]")) (lights[el.dataset.light]
 const leds = Object.fromEntries([...svg.querySelectorAll("[data-led]")].map((el) => [el.dataset.led, el]));
 const stack = Object.fromEntries([...svg.querySelectorAll("[data-stack]")].map((el) => [el.dataset.stack, el]));
 const scr1 = svg.querySelector('[data-screen="1"]'), scr2 = svg.querySelector('[data-screen="2"]');
-const steps = [...root.querySelectorAll(".lx-steps li")];
-const pieceBtns = [...root.querySelectorAll("[data-piece]")];
+const sceneBtns = [...root.querySelectorAll("[data-scene]")];
+const barBtns = [...root.querySelectorAll("[data-bar]")];
 const viewBtns = [...root.querySelectorAll("[data-view]")];
-const followBtn = root.querySelector("[data-follow]");
-const noteTitle = root.querySelector("[data-note-title]"), noteText = root.querySelector("[data-note-text]");
-const playBtn = root.querySelector("[data-play]");
-let stepMode = false;
+const followBtn = $("[data-follow]"), playBtn = $("[data-play]");
+const intro = $("[data-intro]"), card = $("[data-card]"), cardNum = $("[data-card-num]"), cardName = $("[data-card-name]"), cardSub = $("[data-card-sub]");
+const verdictTag = $("[data-verdict]");
+const capTitle = $("[data-cap-title]"), capText = $("[data-cap-text]"), capFine = $("[data-cap-fine]");
 const still = matchMedia("(prefers-reduced-motion: reduce)");
 const level = { difusa: 0, rasante: 0, perfil: 0, canto: 0, gap: 0, dent: 0, stack: 0 };
 const ease = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -569,45 +624,30 @@ const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const fmt = (v, d = 1) => v.toFixed(d).replace(".", ",");
 const edgeY = (x) => { for (let i = 0; i < EDGE.length - 1; i++) { const [ax, ay] = EDGE[i], [bx, by] = EDGE[i + 1]; if (x <= bx) return ay + ((Math.max(x, ax) - ax) / (bx - ax)) * (by - ay); } return EDGE[EDGE.length - 1][1]; };
 const liftAt = (x, mm) => mm * EXAG * Math.pow(Math.max(0, (x + 10) / 86), 2);
+const setOn = (el, on) => (on ? el.setAttribute("data-on", "") : el.removeAttribute("data-on"));
 
-let piece = 0, t = 0, touring = true, paused = false, idle = 0, frame = 0, last = 0, visible = false;
-let phases = [], TOTAL = 0, follow = false, viewName = "general";
+let scene = 0, t = 0, playing = !still.matches, follow = true, viewName = "general", frame = 0, last = 0, visible = false;
 const vb = [0, 0, W, H], vbTarget = [0, 0, W, H];
+const S = () => M.scenes[scene];
 
-function setPhases() {
-  const s = M.scen[piece];
-  phases = M.phases.filter(([id]) => s.caraB || !(id === "voltea" || /^B[1-4]$/.test(id)));
-  TOTAL = phases.reduce((acc, p) => acc + p[1], 0);
-  steps.forEach((li) => (li.dataset.step === "cara-b" && !s.caraB ? li.setAttribute("data-skip", "") : li.removeAttribute("data-skip")));
-}
-function phaseAt(time) {
+function beatAt(time) {
   let acc = 0, added = 0;
-  for (const [id, anim, extra] of phases) {
-    if (time < acc + anim) return { id, u: (time - acc) / anim, added: added + extra * ((time - acc) / anim) };
-    acc += anim; added += extra;
+  const beats = S().beats;
+  for (let i = 0; i < beats.length; i++) {
+    const [id, dur, view, long, extra] = beats[i];
+    if (time < acc + dur || i === beats.length - 1) {
+      const u = Math.min(1, Math.max(0, (time - acc) / dur));
+      return { i, id, u, view, long, added: added + extra * u, start: acc };
+    }
+    acc += dur; added += extra;
   }
-  return { id: phases[phases.length - 1][0], u: 1, added };
 }
-const addedTotal = () => phases.reduce((acc, p) => acc + p[2], 0);
+const beatStart = (i) => S().beats.slice(0, i).reduce((acc, b) => acc + b[1], 0);
+const addedTotal = () => S().beats.reduce((acc, b) => acc + b[4], 0);
 
-function setView(name) {
-  viewName = name;
-  vbTarget.splice(0, 4, ...M.VIEWS[name]);
-  viewBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === name)));
-  name === "general" ? stage.removeAttribute("data-zoomed") : stage.setAttribute("data-zoomed", "");
-  run();
-}
-function setFollow(on) {
-  follow = on;
-  followBtn.setAttribute("aria-pressed", String(on));
-  followBtn.textContent = on ? "zoom automático: sí" : "zoom automático: no";
-  if (!on) setView("general");
-  run();
-}
-
-function setPiece(i) {
-  piece = (i + M.scen.length) % M.scen.length;
-  const s = M.scen[piece];
+function setScene(i) {
+  scene = (i + M.scenes.length) % M.scenes.length;
+  const s = S();
   const shape = s.lift === 0 ? 0 : s.lift === 3.4 ? 1 : 2;
   shapes.forEach((el, j) => (el.style.display = j === shape ? "" : "none"));
   dentWrap.style.display = s.golpe ? "" : "none";
@@ -616,18 +656,48 @@ function setPiece(i) {
     for (let x = -10; x <= 71; x += 3) { const y = edgeY(x) - 0.6; top.push(iso([x, y, PT + liftAt(x, s.lift)], P)); bottom.push(iso([x, y, PT], P)); }
     gap.setAttribute("d", "M" + [...top, ...bottom.reverse()].map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L") + "Z");
   } else gap.setAttribute("d", "");
-  pieceBtns.forEach((b, j) => b.setAttribute("aria-pressed", String(j === piece)));
-  setPhases();
-  stage.setAttribute("aria-valuetext", "Pieza " + (piece + 1) + ": " + s.name);
+  sceneBtns.forEach((b, j) => b.setAttribute("aria-pressed", String(j === scene)));
+  barBtns.forEach((b, j) => b.setAttribute("aria-pressed", String(j === scene)));
+  cardNum.textContent = "Escena " + (scene + 1) + " de " + M.scenes.length;
+  cardName.textContent = s.name;
+  cardSub.textContent = s.sub;
+}
+function setView(name) {
+  viewName = name;
+  vbTarget.splice(0, 4, ...M.VIEWS[name]);
+  viewBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === name)));
+  run();
+}
+function setFollow(on) {
+  follow = on;
+  followBtn.setAttribute("aria-pressed", String(on));
+  followBtn.textContent = on ? "Zoom automático ✓" : "Zoom automático";
+  if (!on) setView("general");
+  run();
+}
+function setPlaying(on) {
+  playing = on;
+  playBtn.textContent = on ? "❚❚" : "▶";
+  playBtn.setAttribute("aria-label", on ? "Pausa" : "Reproducir");
+  run();
+}
+function step(dir) {
+  setPlaying(false);
+  let i = beatAt(t).i + dir;
+  if (i >= S().beats.length) { setScene(scene + 1); i = 0; }
+  if (i < 0) { setScene(scene - 1); i = S().beats.length - 1; }
+  const dur = S().beats[i][1];
+  t = beatStart(i) + Math.min(dur * 0.7, Math.max(dur - 0.05, 0.6));
+  run();
 }
 
 function draw(dt) {
-  const s = M.scen[piece];
-  const ph = phaseAt(t);
+  const s = S();
+  const ph = beatAt(t);
   const calm = still.matches;
-  // posición de la hoja: baja hasta el tope, se levanta para voltear, se desliza a su destino
   let off = [0, 0, 0], opacity = 1;
-  if (ph.id === "coloca") { const e = 1 - easeOut(ph.u); off = [0, 14 * e, 30 * e]; opacity = Math.min(1, ph.u / 0.25); }
+  if (ph.id === "intro") opacity = 0;
+  if (ph.id === "coloca") { const e = 1 - easeOut(Math.min(1, ph.u * 1.4)); off = [0, 14 * e, 30 * e]; opacity = Math.min(1, ph.u / 0.2); }
   if (ph.id === "voltea") off = [0, 0, 18 * Math.sin(Math.PI * ease(ph.u))];
   if (ph.id === "retira") { const e = ease(ph.u); off = s.verdict === "OK" ? [0, -10 * e, 26 * e] : [0, 22 * e, 14 * e]; opacity = 1 - Math.max(0, (ph.u - 0.55) / 0.45); }
   bladeG.setAttribute("transform", translateAlong(P, off));
@@ -636,8 +706,8 @@ function draw(dt) {
   const want = { difusa: 0, rasante: 0, perfil: 0, canto: 0 };
   if (cap) want[M.views[cap][0]] = 1;
   const faceB = ph.id[0] === "B" || (ph.id === "voltea" && ph.u > 0.5) || (s.caraB && ["infer", "veredicto", "retira"].includes(ph.id));
-  const seated = ph.id === "coloca" ? ph.u > 0.92 : ph.id === "voltea" ? (ph.u < 0.15 || ph.u > 0.85) : ph.id !== "retira" || ph.u < 0.15;
-  const detected = s.golpe && !faceB && (ph.id === "A2" ? ph.u > 0.5 : ["A3", "A4", "infer", "veredicto"].includes(ph.id));
+  const seated = ph.id === "intro" ? false : ph.id === "coloca" ? ph.u > 0.75 : ph.id === "voltea" ? (ph.u < 0.15 || ph.u > 0.85) : ph.id !== "retira" || ph.u < 0.15;
+  const detected = s.golpe && !faceB && (ph.id === "A2" ? ph.u > 0.4 : ["A3", "A4", "infer", "veredicto"].includes(ph.id));
   const verdictOn = ph.id === "veredicto" || ph.id === "retira";
   const k1 = calm ? 1 : 1 - Math.exp(-dt / 0.07);
   for (const key of Object.keys(want)) level[key] += (want[key] - level[key]) * k1;
@@ -656,7 +726,7 @@ function draw(dt) {
     on ? el.setAttribute("data-on", "") : el.removeAttribute("data-on");
   }
   for (const [id, el] of Object.entries(stack)) el.style.opacity = (id === { OK: "ok", REVISAR: "rev", DEFECTO: "def" }[s.verdict] ? level.stack : 0).toFixed(3);
-  // monitor
+  // monitor de la estación
   let l1 = "LISTO", l2 = "apoye la pieza", v = "";
   if (ph.id === "sensor") { l1 = "PIEZA"; l2 = "detectada"; }
   else if (cap) { l1 = "CARA " + ph.id[0] + " " + cap + "/4"; l2 = M.views[cap][0]; }
@@ -666,131 +736,115 @@ function draw(dt) {
   if (scr1.textContent !== l1) scr1.textContent = l1;
   if (scr2.textContent !== l2) scr2.textContent = l2;
   scr1.dataset.v = v; scr2.dataset.v = v;
-  // pasos, lectura y zoom automático
-  const stepKey = ph.id === "coloca" ? "apoyar" : ph.id === "sensor" ? "sensor" : cap && ph.id[0] === "A" ? "c" + cap : ph.id === "voltea" || ph.id[0] === "B" ? "cara-b" : ph.id === "infer" ? "infer" : ph.id === "veredicto" ? "veredicto" : "deslizar";
-  steps.forEach((li) => (li.dataset.step === stepKey ? li.setAttribute("data-on", "") : li.removeAttribute("data-on")));
-  const noteKey = cap ? "c" + cap : ph.id;
-  const note = M.notes[noteKey];
-  const nTitle = (ph.id[0] === "B" ? "Cara B · " : "") + note[0] + " · pieza " + (piece + 1) + ": " + s.name;
-  const nText = note[1] + (ph.id === "veredicto" ? " Esta pieza: " + s.read + "." : "");
-  if (noteTitle.textContent !== nTitle) noteTitle.textContent = nTitle;
-  if (noteText.textContent !== nText) noteText.textContent = nText;
-  let text;
-  if (ph.id === "coloca") text = "pieza " + (piece + 1) + " · apoyar contra el tope (reemplaza dejarla en el montón)";
-  else if (ph.id === "sensor") text = "sensor de presencia: hoja asentada → dispara, nadie pulsa nada";
-  else if (cap) text = "cara " + ph.id[0] + " · " + cap + "/4 " + M.views[cap][1] + " · 0,125 s";
-  else if (ph.id === "voltea") text = "muestreo: voltear para la cara B · +2,0 s";
-  else if (ph.id === "infer") text = "inferencia 0,8 s en paralelo: el operario ya toma la siguiente hoja";
-  else if (ph.id === "veredicto") text = s.read + " · añadido ≈ " + fmt(addedTotal()) + " s";
-  else text = "deslizar a " + s.dest + " · añadido " + fmt(ph.added) + " s";
-  if (readout.textContent !== text) readout.textContent = text;
-  if (follow && M.follow[ph.id] !== viewName) { viewName = M.follow[ph.id]; vbTarget.splice(0, 4, ...M.VIEWS[viewName]); viewBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === viewName))); }
-  const kz = calm ? 1 : 1 - Math.exp(-dt / 0.3);
+  // capas de presentación: portada, tarjeta de escena, etiqueta de veredicto y subtítulo
+  setOn(intro, ph.id === "intro");
+  setOn(card, ph.id === "coloca" && ph.u < 0.92);
+  setOn(verdictTag, verdictOn && ph.u < (ph.id === "retira" ? 0.6 : 2));
+  verdictTag.dataset.v = s.verdict; verdictTag.textContent = s.verdict;
+  const key = cap ? "c" + cap : ph.id;
+  let title = M.notes[key][0], text = M.notes[key][1];
+  if (ph.id[0] === "B") title = "Cara B · " + M.views[cap][0];
+  if (ph.id === "veredicto") text = s.final;
+  if (!ph.long) text = s.sub;
+  if (ph.id === "intro") { title = "Equipo Lupa"; text = "Prueba de concepto: cómo funcionaría la cuna de inspección en la salida de cada puesto de Enderezado."; }
+  if (capTitle.textContent !== title) capTitle.textContent = title;
+  if (capText.textContent !== text) capText.textContent = text;
+  let fine;
+  if (ph.id === "intro") fine = "datos simulados";
+  else if (cap) fine = "cara " + ph.id[0] + " · " + cap + "/4 " + M.views[cap][1] + " · 0,125 s (en cámara lenta)";
+  else if (ph.id === "voltea") fine = "+2,0 s solo en las piezas de muestreo";
+  else if (ph.id === "infer") fine = "inferencia 0,8 s en paralelo";
+  else if (verdictOn) fine = "tiempo añadido al operario en esta pieza ≈ " + fmt(addedTotal()) + " s · destino: " + s.dest;
+  else fine = "pieza " + (scene + 1) + " de " + M.scenes.length;
+  if (capFine.textContent !== fine) capFine.textContent = fine;
+  const ro = "escena " + (scene + 1) + "/" + M.scenes.length + " · " + fmt(t, 0) + " / " + fmt(s.total, 0) + " s";
+  if (readout.textContent !== ro) readout.textContent = ro;
+  barBtns.forEach((b, j) => { b.firstChild.style.width = (j < scene ? 100 : j === scene ? (100 * t) / s.total : 0).toFixed(1) + "%"; });
+  // zoom automático: sigue el paso
+  if (follow && ph.view !== viewName) { viewName = ph.view; vbTarget.splice(0, 4, ...M.VIEWS[viewName]); viewBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === viewName))); }
+  const kz = calm ? 1 : 1 - Math.exp(-dt / 0.45);
   let moving = false;
   for (let i = 0; i < 4; i++) { const d = vbTarget[i] - vb[i]; if (Math.abs(d) > 0.05) moving = true; vb[i] += d * kz; }
   if (!moving) for (let i = 0; i < 4; i++) vb[i] = vbTarget[i];
   svg.setAttribute("viewBox", vb.map((n) => n.toFixed(2)).join(" "));
 }
 
-function phaseStart(i) { let acc = 0; for (let j = 0; j < i; j++) acc += phases[j][1]; return acc; }
-function currentIndex() { let acc = 0; for (let i = 0; i < phases.length; i++) { if (t < acc + phases[i][1] - 1e-6) return i; acc += phases[i][1]; } return phases.length - 1; }
-function step(dir) {
-  stepMode = true; paused = true; touring = false;
-  let i = currentIndex() + dir;
-  if (i >= phases.length) { setPiece(piece + 1); i = 0; }
-  if (i < 0) { setPiece(piece - 1); i = phases.length - 1; }
-  // se detiene dentro del paso, con la luz ya encendida
-  t = phaseStart(i) + Math.min(phases[i][1] * 0.6, 0.55);
-  playBtn.textContent = "▶ reproducir"; playBtn.setAttribute("aria-pressed", "false");
-  run();
-}
-function play() {
-  stepMode = false; paused = false; touring = true;
-  playBtn.textContent = "❚❚ pausa"; playBtn.setAttribute("aria-pressed", "true");
-  run();
-}
 function tick(now) {
   const dt = last ? Math.min((now - last) / 1000, 1 / 30) : 1 / 60;
   last = now;
-  if (touring && !paused) {
+  if (playing) {
     t += dt;
-    if (t >= TOTAL) { t = 0; setPiece(piece + 1); }
-  } else if (!paused && !touring) {
-    idle += dt;
-    if (idle > 3) touring = true;
+    if (t >= S().total) { t = 0; setScene(scene + 1); }
   }
   draw(dt);
   frame = visible ? requestAnimationFrame(tick) : 0;
 }
 const run = () => { if (!frame && visible) { last = 0; frame = requestAnimationFrame(tick); } };
 new IntersectionObserver((entries) => { visible = entries[entries.length - 1].isIntersecting; if (visible) run(); }, { rootMargin: "120px 0px" }).observe(stage);
+document.addEventListener("visibilitychange", () => { last = 0; });
 
-// cursor: recorre el ciclo; clic: acerca ×3 donde se hace clic, otro clic vuelve a la vista general
-stage.addEventListener("pointermove", (event) => {
-  if (event.pointerType !== "mouse" || stepMode) return;
-  const box = svg.getBoundingClientRect();
-  const share = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
-  touring = false; idle = 0; t = share * (TOTAL - 0.001);
-});
-stage.addEventListener("pointerleave", () => { idle = 0; });
-stage.addEventListener("click", (event) => {
-  if (follow) setFollow(false);
-  if (viewName !== "general") { setView("general"); return; }
-  const box = svg.getBoundingClientRect();
-  const fx = (event.clientX - box.left) / box.width, fy = (event.clientY - box.top) / box.height;
-  const w = W / 3, h = H / 3;
-  const x = Math.min(W - w, Math.max(0, vb[0] + fx * vb[2] - w / 2)), y = Math.min(H - h, Math.max(0, vb[1] + fy * vb[3] - h / 2));
-  M.VIEWS.punto = [x, y, w, h];
-  setView("punto");
-});
-stage.addEventListener("keydown", (event) => {
+const goScene = (j) => { setScene(j); t = 0; run(); };
+sceneBtns.forEach((b, j) => b.addEventListener("click", () => goScene(j)));
+barBtns.forEach((b, j) => b.addEventListener("click", () => goScene(j)));
+viewBtns.forEach((b) => b.addEventListener("click", () => { setFollow(false); setView(b.dataset.view); }));
+followBtn.addEventListener("click", () => setFollow(!follow));
+playBtn.addEventListener("click", () => setPlaying(!playing));
+$("[data-prev]").addEventListener("click", () => step(-1));
+$("[data-next]").addEventListener("click", () => step(1));
+$("[data-full]").addEventListener("click", () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()).catch?.(() => {}));
+stage.addEventListener("click", () => setPlaying(!playing));
+document.addEventListener("keydown", (event) => {
+  if (event.target.closest && event.target.closest("button") && (event.key === " " || event.key === "Enter")) return;
   if (event.key === "ArrowRight") step(1);
   else if (event.key === "ArrowLeft") step(-1);
-  else if (/^[1-5]$/.test(event.key)) { setPiece(+event.key - 1); t = 0; }
-  else if (event.key === " ") { stepMode || paused ? play() : step(0); }
+  else if (event.key === " ") setPlaying(!playing);
+  else if (/^[1-5]$/.test(event.key)) goScene(+event.key - 1);
+  else if (event.key === "f" || event.key === "F") $("[data-full]").click();
+  else if (event.key === "z" || event.key === "Z") setFollow(!follow);
   else if (event.key === "Escape") { setFollow(false); setView("general"); }
   else return;
-  event.preventDefault(); idle = 0; run();
+  event.preventDefault();
 });
-pieceBtns.forEach((b, j) => b.addEventListener("click", () => { setPiece(j); t = 0; if (stepMode) step(0); else { touring = true; paused = false; run(); } }));
-viewBtns.forEach((b) => b.addEventListener("click", () => { if (follow) setFollow(false); setView(b.dataset.view); }));
-followBtn.addEventListener("click", () => setFollow(!follow));
-root.querySelector("[data-prev]").addEventListener("click", () => step(-1));
-root.querySelector("[data-next]").addEventListener("click", () => step(1));
-playBtn.addEventListener("click", () => (stepMode || paused ? play() : step(0)));
 
-setPiece(0);
-if (still.matches) { setPiece(3); t = 1.7 + 0.5 + 0.9 * 2 + 0.4; touring = false; paused = true; }
+setScene(0);
+setFollow(true);
+if (still.matches) { setScene(3); t = beatStart(4) + 1; setPlaying(false); }
+else setPlaying(true);
 draw(1);
-window.__lupa = { step, play, setPiece, setView, setFollow, at: (time) => { t = time; touring = false; paused = true; draw(1); }, play: () => { paused = false; touring = true; run(); }, phases: () => phases, total: () => TOTAL };
+window.__lupa = { setScene, setView, setFollow, setPlaying, step, at: (time) => { t = time; setPlaying(false); for (let i = 0; i < 12; i++) draw(1); }, beats: () => S().beats, total: () => S().total };
 `;
 
-const stepList = [["apoyar", "apoyar"], ["sensor", "sensor"], ["c1", "difusa"], ["c2", "rasante"], ["c3", "perfil"], ["c4", "canto"], ["cara-b", "cara B (muestreo)"], ["infer", "inferencia"], ["veredicto", "veredicto"], ["deslizar", "deslizar"]];
-const stepsHtml = `<ol class="lx-row lx-steps" aria-hidden="true">${stepList.map(([key, label], i) => `<li data-step="${key}">${i + 1} ${label}</li>`).join("")}</ol>`;
-const noteHtml = `<div class="lx-note" aria-live="polite"><b data-note-title>Apoyar</b><span data-note-text></span></div>`;
-const playHtml = `<ul class="lx-row lx-play"><li class="lx-lab">Paso a paso</li><li><button type="button" data-prev aria-label="Paso anterior">◀</button></li><li><button type="button" data-play aria-pressed="true">❚❚ pausa</button></li><li><button type="button" data-next aria-label="Paso siguiente">▶</button></li></ul>`;
-const piecesHtml = `<ul class="lx-row"><li class="lx-lab">Pieza</li>${MODEL.scen.map((s, i) => `<li><button type="button" data-piece="${i}" aria-pressed="${i === 0}">${i + 1} · ${s.name}</button></li>`).join("")}</ul>`;
-const viewsHtml = `<ul class="lx-row"><li class="lx-lab">Zoom</li>${Object.entries(VIEW_NAMES).map(([key, label]) => `<li><button type="button" data-view="${key}" aria-pressed="${key === "general"}">${label}</button></li>`).join("")}<li><button type="button" data-follow aria-pressed="false">zoom automático: no</button></li></ul>`;
-
-const body = k.plateHtml({
-  fig: "Fig 1",
-  title: "Cuna de inspección PC08",
-  hint: "← →: paso a paso · clic: zoom · 1–5: pieza",
-  readout: "pieza 1 · apoyar contra el tope",
-  keys: [
-    { mark: "lit", label: "Hoja de machete, la pieza que se inspecciona" },
-    { mark: "raised", label: "Luz encendida en cada captura (ámbar)" },
-    { mark: "red", label: "Cámara grabando y defecto detectado" },
-    { mark: "green", label: "Sensor de presencia y edge activos" },
-  ],
-  caption:
-    "Propuesta del equipo Lupa para la salida de cada puesto de Enderezado. El operario apoya la hoja contra los pines de tope; el sensor de presencia dispara cuatro capturas en ≈ 0,5 s: luz difusa y luz rasante con la cámara superior de 12 MP, perfil a contraluz con el panel trasero y canto a contraluz desde la punta. La inferencia (0,8 s) corre mientras el operario toma la siguiente hoja, y la pieza se desliza al montón o a reproceso según el semáforo. La cara B solo se toma por muestreo (1 de cada 10 en planta; aquí 1 de cada 5 para mostrarlo). Tiempo añadido estimado ≈ 1 s por pieza, a medir con cronometraje en el piloto. Se omiten los paneles de la cabina para ver el interior. Las capturas van en cámara lenta y la flecha del torcido se dibuja 10 veces mayor. El umbral de 3 mm es ilustrativo hasta que IMACASA confirme la tolerancia; datos simulados.",
-  body: `<div class="iso-stage" tabindex="0" role="slider" aria-label="Cuna de inspección: flechas izquierda y derecha avanzan paso a paso; espacio reproduce o pausa; teclas 1 a 5 eligen la pieza; clic para acercar; Escape vuelve a la vista general" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0">${svg}</div>${noteHtml}${stepsHtml}${playHtml}${piecesHtml}${viewsHtml}`,
-});
+// ---------------------------------------------------------------- página
+const otherTheme = theme === "dark" ? `<a class="tool" href="./">Tema claro</a>` : `<a class="tool" href="oscuro.html">Tema oscuro</a>`;
+const page = `<div class="lx pres">
+  <header class="pres-top">
+    <div class="pres-brand"><b>Equipo Lupa · IMACASA PC08</b><span>Cuna de inspección · prueba de concepto</span></div>
+    <ol class="pres-scenes">${SCENES.map((s, i) => `<li><button type="button" data-scene="${i}" aria-pressed="${i === 0}">${i + 1} · ${s.name}</button></li>`).join("")}</ol>
+    <div class="pres-tools"><button type="button" class="tool" data-follow aria-pressed="true">Zoom automático ✓</button><button type="button" class="tool" data-full>Pantalla completa</button>${otherTheme}<a class="tool" href="https://github.com/MiorLear/imacasa-pc08-lupa">Código y reporte</a></div>
+  </header>
+  <div class="pres-stage" tabindex="0" role="region" aria-label="Animación de la cuna de inspección. Flechas: paso a paso; espacio: pausa; 1 a 5: escena; F: pantalla completa; Z: zoom automático">
+    ${svg}
+    <div class="pres-overlay" data-intro data-on><div>
+      <small>Checkpoint 1 · Ingeniería de la IA · PC08 Enderezado</small>
+      <h1>Cuna de inspección asistida por IA</h1>
+      <p>Cómo se inspeccionaría cada machete al salir del puesto de Enderezado, sin atrasar al operario: cuatro capturas con luz distinta, inferencia en el edge y un veredicto en el semáforo.</p>
+      <p class="fine">Datos simulados · capturas en cámara lenta · torcido dibujado 10× · sin paneles de cabina</p>
+    </div></div>
+    <div class="pres-card" data-card><small data-card-num>Escena 1 de 5</small><b data-card-name></b><span data-card-sub></span></div>
+    <div class="pres-verdict" data-verdict></div>
+  </div>
+  <div class="pres-caption" aria-live="polite"><b data-cap-title>Equipo Lupa</b><span data-cap-text></span><em data-cap-fine></em></div>
+  <footer class="pres-bottom">
+    <div class="pres-ctrl"><button type="button" class="tool" data-prev aria-label="Paso anterior">◀</button><button type="button" class="tool" data-play aria-label="Pausa">❚❚</button><button type="button" class="tool" data-next aria-label="Paso siguiente">▶</button></div>
+    <div class="pres-progress">${SCENES.map((s, i) => `<button type="button" data-bar="${i}" aria-label="Escena ${i + 1}: ${s.name}" style="flex:${s.total.toFixed(1)}"><i></i></button>`).join("")}</div>
+    <div class="pres-explore"><span>Explorar</span>${Object.entries(VIEW_NAMES).map(([key, label]) => `<button type="button" data-view="${key}" aria-pressed="${key === "general"}">${label}</button>`).join("")}</div>
+    <span class="pres-readout" data-readout></span>
+  </footer>
+</div>`;
 
 const out = theme === "dark" ? "oscuro.html" : "index.html";
-const html = k.pageHtml({ title: "Cuna de inspección PC08 · Prueba de concepto · Equipo Lupa", theme, body: `<div class="lx"><header class="lx-head"><b>Equipo Lupa · IMACASA PC08 Enderezado</b><span>Prueba de concepto: cómo funcionaría la cuna de inspección propuesta en el Checkpoint 1.</span><nav><a href="https://github.com/MiorLear/imacasa-pc08-lupa">Código</a> · <a href="https://github.com/MiorLear/imacasa-pc08-lupa/blob/main/docs/reporte/CP1_EquipoLupa_PC08_publico.pdf">Reporte (PDF)</a> · <a href="${theme === "dark" ? "./" : "oscuro.html"}">${theme === "dark" ? "Tema claro" : "Tema oscuro"}</a></nav></header>${body}</div>`, script: kitScript() + live, width: 820 })
+const html = k.pageHtml({ title: "Cuna de inspección PC08 · Prueba de concepto · Equipo Lupa", theme, body: page, script: kitScript() + live, width: 1200 })
   .replace("</style>", PAGE_CSS + "</style>")
   .replace('<html lang="en">', '<html lang="es">');
 writeFileSync(join(HERE, out), html);
-console.log("wrote", out, (html.length / 1024).toFixed(0) + " KB");
+console.log("wrote", out, (html.length / 1024).toFixed(0) + " KB", "· escenas:", SCENES.map((s) => s.total.toFixed(1) + " s").join(", "));

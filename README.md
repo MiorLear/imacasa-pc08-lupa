@@ -67,14 +67,24 @@ La UI queda en http://127.0.0.1:8080. Los usuarios son los de `UI_USERS`:
 
 `docs/animacion/index.html` (tema claro) y `docs/animacion/oscuro.html` son páginas autónomas: también se abren con doble clic, sin servidor. Están hechas con el kit [Anatomy](https://github.com/wheresryan22/anatomy) (MIT, copiado en `docs/animacion/vendor/anatomy`).
 
+Funciona como una presentación que corre sola, con zoom automático y narración:
+
+1. Una portada.
+2. Cinco escenas:
+   - **Recorrido completo:** una pieza OK, paso a paso.
+   - **Golpe**
+   - **Muestreo de cara B**
+   - **Torcido**
+   - **Revisar**
+
 Controles:
 
-- **← →** o los botones **◀ ▶:** avanzan paso a paso, con la narración de cada paso.
-- **Espacio:** reproduce o pausa.
-- **1 a 5:** eligen la pieza (OK, golpe, OK con muestreo de cara B, torcido, REVISAR).
-- **Clic:** acerca ×3 donde haces clic.
-- **Botones de zoom:** van a cada parte.
-- **«Zoom automático»:** sigue cada paso.
+- **← →:** paso a paso.
+- **Espacio** o **clic** en la figura: pausa.
+- **1 a 5:** saltan a una escena.
+- **F:** pantalla completa.
+- **Z:** activa o desactiva el zoom automático.
+- **Explorar:** acerca cada parte a mano.
 
 Para regenerarla, con Node 20 o superior:
 
