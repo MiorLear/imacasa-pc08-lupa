@@ -1,0 +1,15 @@
+# Secretos: token de /info, usuarios de la UI, dominio de ngrok
+.env
+
+# Material que solo va en el repo privado del equipo
+docs/reporte/img/
+docs/reporte/CP1_EquipoLupa_PC08.pdf
+docs/reporte/_render_*.html
+docs/evidencias/curl_tunel.txt
+docs/evidencias/curl_tunel_resumen.txt
+
+# Generados
+__pycache__/
+*.db
+ui/data/
+node_modules/

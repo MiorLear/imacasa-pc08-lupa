@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lupa · Inspección IMACASA</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="13" r="9" fill="none" stroke="currentColor" stroke-width="3"/><path d="M20 20l8 8" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>
+    Lupa <small>· Inspección IMACASA</small>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-v="live" class="on">En vivo</button>
+    <button data-v="board">Tablero general</button>
+    <button data-v="hist">Historial</button>
+    <button data-v="manual" id="tab-manual" hidden>Registro de instrumento</button>
+  </nav>
+  <div class="spacer"></div>
+  <span class="who"><span class="dot" id="live-dot"></span> <span id="conn">conectando…</span></span>
+  <span class="who" id="who"></span>
+  <form method="post" action="/logout"><button class="btn">Salir</button></form>
+</header>
+<button class="btn exit-kiosk" id="exit-kiosk">Salir de modo estación</button>
+
+<main>
+  <!-- ======================= EN VIVO ======================= -->
+  <section class="view on" id="v-live">
+    <div class="hide-kiosk" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div class="seg" id="seg-live"></div>
+      <button class="btn" id="kiosk">Modo estación</button>
+      <span class="tag" id="sim-tag">datos simulados</span>
+    </div>
+    <div class="live">
+      <div class="panel">
+        <div class="frame"><img id="live-img" alt="Imagen entrante"><div class="meta" id="live-meta">esperando pieza…</div></div>
+        <div class="views" id="views"></div>
+        <p class="note" id="views-note"></p>
+      </div>
+      <div class="panel">
+        <div class="verdict" id="live-verdict">—</div>
+        <dl class="kv">
+          <dt>Estación</dt><dd id="live-st">—</dd>
+          <dt>Pieza</dt><dd id="live-piece">—</dd>
+          <dt>Defecto</dt><dd id="live-def">—</dd>
+          <dt>Confianza</dt><dd><span id="live-conf">—</span><div class="conf"><i id="live-bar" style="width:0"></i></div></dd>
+          <dt>Medida</dt><dd id="live-meas">—</dd>
+          <dt>Vista</dt><dd id="live-view">—</dd>
+          <dt>Hora</dt><dd id="live-ts">—</dd>
+        </dl>
+        <div class="hide-kiosk">
+          <h2 style="margin-top:16px">Últimas piezas</h2>
+          <ul class="feed" id="feed"></ul>
+        </div>
+      </div>
+    </div>
+    <p class="note hide-kiosk">REVISAR = confianza en zona gris o medida cerca del límite: la pieza va a la mesa de granito y se confirma con instrumento (galga, calibrador, lupa).</p>
+  </section>
+
+  <!-- ======================= TABLERO ======================= -->
+  <section class="view" id="v-board">
+    <h2>Tablero general · últimas 24 h</h2>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <!-- ======================= HISTORIAL ======================= -->
+  <section class="view" id="v-hist">
+    <div class="panel">
+      <form class="filters" id="filters">
+        <label>Estación<select name="estacion"><option value="">Todas</option></select></label>
+        <label>Defecto<select name="defecto"><option value="">Todos</option></select></label>
+        <label>Veredicto<select name="veredicto"><option value="">Todos</option><option>OK</option><option>DEFECTO</option><option>REVISAR</option></select></label>
+        <label>Desde<input type="date" name="desde"></label>
+        <label>Hasta<input type="date" name="hasta"></label>
+        <button class="btn primary" type="submit">Filtrar</button>
+        <button class="btn" type="button" id="reset">Limpiar</button>
+        <a class="btn" id="csv" href="/api/history.csv">Exportar CSV</a>
+      </form>
+      <div class="banner" id="multi-banner" hidden></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Fecha y hora</th><th>Estación</th><th>Pieza</th><th>Veredicto</th><th>Defecto</th><th>Confianza</th><th>Medida</th><th>Fuente</th><th>Imagen</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="pager"><button class="btn" id="prev">Anterior</button><span id="page" class="muted"></span><button class="btn" id="next">Siguiente</button></div>
+    </div>
+  </section>
+
+  <!-- ======================= REGISTRO MANUAL ======================= -->
+  <section class="view" id="v-manual">
+    <div class="panel">
+      <h2>Registro de medición con instrumento</h2>
+      <p class="muted" style="margin-top:0">Para lo que la cámara no resuelve o para confirmar una pieza marcada REVISAR. Queda en el mismo historial con fuente “instrumento”.</p>
+      <form class="form" id="manual-form">
+        <label>Estación<select name="estacion" id="m-st"></select></label>
+        <label>Pieza<input name="pieza" placeholder="PC08-261115-01234"></label>
+        <label>Defecto<select name="defecto" id="m-def"></select></label>
+        <label>Veredicto<select name="veredicto"><option>DEFECTO</option><option>OK</option></select></label>
+        <label>Medida (mm, opcional)<input name="medida_mm" type="number" step="0.01"></label>
+        <div style="align-self:end"><button class="btn primary" type="submit">Registrar</button> <span id="m-msg" class="muted"></span></div>
+      </form>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg"><img id="dlg-img" alt=""><p id="dlg-cap" class="muted"></p><form method="dialog"><button class="btn">Cerrar</button></form></dialog>
+<script src="/static/app.js"></script>
+</body>
+</html>

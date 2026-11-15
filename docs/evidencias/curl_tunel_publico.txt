@@ -1,0 +1,15 @@
+$ curl -i https://hippo-neat-yearly.ngrok-free.app/health
+HTTP/1.1 200 OK
+
+{"status":"ok"}
+
+$ curl -i https://hippo-neat-yearly.ngrok-free.app/info
+HTTP/1.1 401 Unauthorized
+Www-Authenticate: Bearer realm="lupa-pc08"
+
+{"detail":"Falta el token Bearer"}
+
+$ curl -i -H "Authorization: Bearer <TOKEN>" https://hippo-neat-yearly.ngrok-free.app/info
+HTTP/1.1 200 OK
+
+{"equipo":"Lupa","estacion":"PC08 Enderezado","version":"0.1.0","timestamp":"2026-11-15T17:24:57+00:00"}

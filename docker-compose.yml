@@ -1,0 +1,25 @@
+# Equipo Lupa - IMACASA PC08
+#   mock-service : servicio evaluado (/health, /info) -> puerto 8000, expuesto por el tunel
+#   ui           : prototipo de interfaz (login, en vivo, historial) -> puerto 8080, solo local
+services:
+  mock-service:
+    build: ./mock-service
+    image: lupa-pc08-mock:0.1.0
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      API_TOKEN: ${API_TOKEN:?define API_TOKEN en .env}
+      EQUIPO: ${EQUIPO:-Lupa}
+      ESTACION: "PC08 Enderezado"
+      VERSION: "0.1.0"
+    restart: unless-stopped
+  ui:
+    build: ./ui
+    image: lupa-pc08-ui:0.1.0
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      UI_USERS: ${UI_USERS:?define UI_USERS en .env}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+    volumes: ["ui-data:/app/data"]
+    restart: unless-stopped
+volumes:
+  ui-data:

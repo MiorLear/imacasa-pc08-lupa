@@ -1,0 +1,10 @@
+$ docker compose up -d --build
+$ docker compose ps
+NAME                               IMAGE                  STATUS                   PORTS
+imacasa-pc08-lupa-mock-service-1   lupa-pc08-mock:0.1.0   Up 4 minutes (healthy)   127.0.0.1:8000->8000/tcp
+imacasa-pc08-lupa-ui-1             lupa-pc08-ui:0.1.0     Up 57 seconds            127.0.0.1:8080->8080/tcp
+
+$ docker images lupa-pc08-*
+REPOSITORY:TAG                   SIZE
+lupa-pc08-ui:0.1.0               212MB
+lupa-pc08-mock:0.1.0             211MB
