@@ -41,6 +41,7 @@ const VIEWS = {
 const SECTION_NAMES = {
   live: "Inspección",
   board: "Vista de línea",
+  kpi: "Indicadores",
   hist: "Trazabilidad",
   manual: "Validación de calidad",
   upload: "Biblioteca de imágenes",
@@ -135,6 +136,7 @@ function switchView(view, focus = true) {
   }
   if (view === "hist") run(loadHistory);
   if (view === "board") run(refreshStats);
+  if (view === "kpi") run(loadKpis);
   if (view === "upload") renderLibrary();
 }
 $("#tabs").addEventListener("click", (event) => {
@@ -616,6 +618,29 @@ run(async () => {
 // La exhibición es solo una presentación local: nunca POST ni escritura de historial.
 let sampleItems=[], sampleIndex=0, exhibitionTimer=null, pendingCaseFile=null, casePreviewURL=null, evaluatingCase=false;
 let sampleToken=0, exhibitionRun=0;
+// Barra de progreso sobre la captura mientras el servidor procesa la imagen.
+// El tiempo real no se conoce: avanza de forma asintótica hasta 90 % y se completa al llegar el resultado.
+const progress={token:0,timer:null,show:null,
+  start(label,expectedMs=800){
+    const token=++this.token,t0=performance.now();clearInterval(this.timer);clearTimeout(this.show);
+    $('#processing-label').textContent=label;$('#processing-fill').style.width='0%';$('#processing-time').textContent='0,0 s';
+    $('#processing').classList.remove('done');
+    // Un resultado en caché llega en milisegundos: no se muestra la barra para evitar parpadeo.
+    this.show=setTimeout(()=>{if(token===this.token)$('#processing').hidden=false},150);
+    this.timer=setInterval(()=>{
+      const t=performance.now()-t0,pctv=Math.round(90*(1-Math.exp(-t/expectedMs)));
+      $('#processing-fill').style.width=pctv+'%';$('#processing-bar').setAttribute('aria-valuenow',String(pctv));
+      $('#processing-time').textContent=(t/1000).toFixed(1).replace('.',',')+' s';
+    },100);
+    return token;
+  },
+  done(token){
+    if(token!==this.token)return;
+    clearInterval(this.timer);clearTimeout(this.show);
+    if($('#processing').hidden)return;
+    $('#processing-fill').style.width='100%';$('#processing-bar').setAttribute('aria-valuenow','100');$('#processing').classList.add('done');
+    setTimeout(()=>{if(token===this.token)$('#processing').hidden=true},350);
+  }};
 const RESULT_MIN_MS=2500, CYCLE_MS=8000;
 function stopExhibition(){exhibitionRun++;clearTimeout(exhibitionTimer);exhibitionTimer=null;}
 function disposeCasePreview(){if(casePreviewURL)URL.revokeObjectURL(casePreviewURL);casePreviewURL=null;}
@@ -631,11 +656,14 @@ async function showSample(sample){
   $('#evaluate-case').disabled=false;
   $('#evaluate-case').textContent='Evaluar caso y guardar';
   if(sample.view!=='S'&&sample.view!=='C'){if(token===sampleToken)showLive(base);return true;}
+  const p=progress.start('Procesando imagen · '+(sample.view==='S'?'superficie':'canto'),sample.view==='S'?700:250);
   try{
     const r=await api('/api/samples/'+encodeURIComponent(sample.id)+'/analysis');
+    progress.done(p);
     if(token!==sampleToken)return false;
     showLive({...base,veredicto:r.veredicto,confianza:r.confianza,analysis:r.analysis,overlay:r.overlay});
   }catch(err){
+    progress.done(p);
     if(token!==sampleToken)return false;
     showLive({...base,error:'Análisis no disponible: '+err.message});
   }
@@ -706,8 +734,10 @@ $('#evaluate-case').onclick=()=>run(async()=>{
  $('#case-message').textContent='Analizando y guardando el caso…';
  const body=new FormData();
  if(pendingCaseFile){body.append('file',pendingCaseFile);body.append('view',$('#case-view').value)}else body.append('sample_id',$('#sample-select').value);
+ const p=progress.start('Analizando y guardando el caso…',900);
  try{
    const result=await api('/api/evaluate',{method:'POST',body});
+   progress.done(p);
    showLive(result);
    if(!feed.some(e=>e.id===result.id))remember(result);
    renderFeed();await refreshStats();
@@ -715,7 +745,7 @@ $('#evaluate-case').onclick=()=>run(async()=>{
    $('#inspection-state-title').textContent='Evaluación guardada';
    $('#inspection-state-copy').textContent='La captura y los indicios están conservados. El resultado requiere revisión de calidad.';
    $('#evaluate-case').textContent='Evaluar de nuevo y guardar';
- }catch(error){$('#case-message').textContent=error.message;throw error}
+ }catch(error){progress.done(p);$('#case-message').textContent=error.message;throw error}
  finally{evaluatingCase=false;$('#evaluate-case').disabled=false;$('#sample-select').disabled=false;$('#pick-case-file').disabled=false;}
 });
 window.addEventListener('pagehide',()=>{stopExhibition();disposeCasePreview()});
@@ -723,3 +753,73 @@ let installPrompt;
 window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;$('#install-app').hidden=false});
 $('#install-app').onclick=async()=>{if(installPrompt){await installPrompt.prompt();installPrompt=null;$('#install-app').hidden=true}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+
+// ------------------------------------------------------------------ indicadores
+let kpiHours=24, kpiTimer=null;
+const fmtPct=(v,d=1)=>v==null?'—':(100*v).toFixed(d).replace('.',',')+' %';
+const fmtNum=(v,d=0)=>v==null?'—':Number(v).toLocaleString('es',{maximumFractionDigits:d,minimumFractionDigits:d});
+function kpiTile(label,value,sub,status){
+  const st=status?'<span class="kpi-status '+status[0]+'">'+status[1]+'</span>':'';
+  return '<div class="kpi-tile"><span class="kpi-label">'+esc(label)+'</span><b>'+value+'</b><span class="kpi-sub-line">'+sub+'</span>'+st+'</div>';
+}
+async function loadKpis(){
+  const d=await api('/api/kpis?horas='+kpiHours);
+  const v=d.validacion,ms=d.inferencia_ms;
+  // Umbral de reentrenamiento del plan MLOps: más de 5 % de veredictos corregidos por Calidad.
+  const corrStatus=v.tasa_correccion==null?null:v.tasa_correccion>0.05?['warn','! Sobre 5 %: revisar reentrenamiento']:['good','✓ Dentro del umbral de 5 %'];
+  $('#kpi-tiles').innerHTML=[
+    kpiTile('Piezas inspeccionadas',fmtNum(d.piezas),fmtNum(d.ultima_hora)+' en la última hora'),
+    kpiTile('Tasa de defecto',fmtPct(d.tasa_defecto),fmtNum(d.defecto)+' con defecto · '+fmtNum(d.ok)+' OK'),
+    kpiTile('Corregidas por Calidad',fmtPct(v.tasa_correccion),v.validadas?fmtNum(v.corregidas)+' de '+fmtNum(v.validadas)+' validadas · '+v.falsas_alarmas+' falsas alarmas, '+v.omisiones+' omisiones':'Sin validaciones de Calidad en la ventana',corrStatus),
+    kpiTile('Cobertura de validación',fmtPct(v.cobertura),'Piezas evaluadas con medición de Calidad'),
+    kpiTile('Tiempo de inferencia',ms.mediana==null?'—':fmtNum(ms.mediana)+' ms','Mediana · p95 '+(ms.p95==null?'—':fmtNum(ms.p95)+' ms')),
+    kpiTile('Confianza media',fmtPct(d.confianza_media,0),'Margen respecto al umbral, sin calibrar'),
+  ].join('');
+  $('#kpi-leg-rev').hidden=!d.revisar;
+  $('#kpi-scale').textContent=d.serie.escala==='hora'?'hora':'día';
+  renderKpiChart(d.serie);
+  const views=Object.entries(d.por_vista);
+  const maxV=Math.max(1,...views.map(([,x])=>x.total));
+  $('#kpi-views').innerHTML=views.length?views.map(([name,x])=>'<div class="kpi-vrow"><span class="kpi-vname">'+esc(viewName(name))+'</span><div class="kpi-vbar" aria-hidden="true"><i class="ok" style="width:'+(100*(x.total-x.defecto)/maxV)+'%"></i><i class="bad" style="width:'+(100*x.defecto/maxV)+'%"></i></div><span class="kpi-vval">'+fmtNum(x.total)+' · '+fmtPct(x.total?x.defecto/x.total:null,0)+' defecto</span></div>').join(''):'<p class="muted">Sin evaluaciones en la ventana.</p>';
+  const srcName={api:'API /predict',dataset:'Dataset',archivo:'Archivo subido'};
+  $('#kpi-sources').innerHTML=Object.entries(d.por_fuente).map(([k,n])=>'<span class="chip">'+esc(srcName[k]||k)+' <b>'+fmtNum(n)+'</b></span>').join('')||'<span class="muted">—</span>';
+  renderKpiModel(d.modelo);
+  clearTimeout(kpiTimer);
+  kpiTimer=setTimeout(()=>{if(activeView==='kpi')run(loadKpis)},30000);
+}
+function renderKpiChart(serie){
+  const pts=serie.puntos,el=$('#kpi-chart');
+  const label=t=>serie.escala==='hora'?new Date(t+':00Z').toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'}):new Date(t+'T12:00:00Z').toLocaleDateString('es',{day:'2-digit',month:'short'});
+  $('#kpi-table-rows').innerHTML=pts.map(p=>'<tr><td>'+esc(label(p.t))+'</td><td>'+p.OK+'</td><td>'+p.DEFECTO+'</td><td>'+(p.REVISAR||0)+'</td><td>'+(p.OK+p.DEFECTO+(p.REVISAR||0))+'</td></tr>').join('');
+  if(!pts.length){el.innerHTML='<p class="kpi-empty">Sin evaluaciones en esta ventana. Evalúa un caso o envía imágenes a /predict.</p>';return}
+  const tot=p=>p.OK+p.DEFECTO+(p.REVISAR||0),max=Math.max(...pts.map(tot));
+  const step=max<=5?1:Math.ceil(max/4);const top=Math.ceil(max/step)*step;
+  const grid=[];for(let g=0;g<=top;g+=step)grid.push('<div class="kpi-gl" style="bottom:'+(100*g/top)+'%"><span>'+g+'</span></div>');
+  const every=Math.ceil(pts.length/8);
+  el.innerHTML='<div class="kpi-plot">'+grid.join('')+'<div class="kpi-bars">'+pts.map((p,i)=>{
+    const h=k=>(100*(p[k]||0)/top)+'%';
+    return '<button class="kpi-bar" data-i="'+i+'" aria-label="'+esc(label(p.t)+': '+p.OK+' OK, '+p.DEFECTO+' con defecto')+'"><span class="stack"><i class="rev" style="height:'+h('REVISAR')+'"></i><i class="bad" style="height:'+h('DEFECTO')+'"></i><i class="ok" style="height:'+h('OK')+'"></i></span><small>'+(i%every===0?esc(label(p.t)):'')+'</small></button>';
+  }).join('')+'</div></div>';
+  const tip=$('#kpi-tip');
+  const showTip=b=>{const p=pts[+b.dataset.i];tip.innerHTML='<strong>'+esc(label(p.t))+'</strong><span>✓ OK '+p.OK+'</span><span>× Defecto '+p.DEFECTO+'</span>'+(p.REVISAR?'<span>! Revisar '+p.REVISAR+'</span>':'')+'<span>Total '+tot(p)+'</span>';tip.hidden=false;
+    const r=b.getBoundingClientRect(),c=el.getBoundingClientRect();tip.style.left=Math.min(c.width-150,Math.max(0,r.left-c.left+r.width/2-70))+'px';tip.style.top=(r.top-c.top-8)+'px'};
+  el.onmouseover=e=>{const b=e.target.closest('.kpi-bar');if(b)showTip(b)};el.onfocusin=e=>{const b=e.target.closest('.kpi-bar');if(b)showTip(b)};
+  el.onmouseleave=()=>tip.hidden=true;el.onfocusout=()=>tip.hidden=true;
+}
+function renderKpiModel(m){
+  if(!m){$('#kpi-model').innerHTML='<h2>Modelo en servicio</h2><p class="muted">No hay modelo configurado.</p>';return}
+  const s=m.superficie.prueba,c=m.canto.prueba;
+  $('#kpi-model').innerHTML='<div class="kpi-panel-head"><h2>Modelo en servicio · v'+esc(m.version)+'</h2><span class="kpi-meta">Entrenado '+esc(fmtTs(m.creado))+' · '+fmtNum(m.dataset.images)+' imágenes '+(m.dataset.synthetic?'sintéticas':'')+' ('+esc(m.dataset.name)+')</span></div>'+
+  '<div class="kpi-model-grid"><div class="kpi-scroll"><table><caption>Prueba con familias reservadas</caption><thead><tr><th>Indicador</th><th>Superficie</th><th>Canto</th><th>Meta del piloto</th></tr></thead><tbody>'+
+  '<tr><td>Detección (sensibilidad)</td><td>'+fmtPct(s.sensitivity,0)+'</td><td>'+fmtPct(c.sensitivity,0)+'</td><td>≥ 90 %</td></tr>'+
+  '<tr><td>Falsas alarmas</td><td>'+fmtPct(s.false_alarm_rate,0)+'</td><td>'+fmtPct(c.false_alarm_rate,0)+'</td><td>≤ 2 %</td></tr>'+
+  '<tr><td>Localización (IoU ≥ 0,1)</td><td>'+fmtPct(s.loc_hit_iou10,0)+'</td><td>'+fmtPct(c.loc_hit_iou10,0)+'</td><td>—</td></tr>'+
+  '<tr><td>Imágenes de prueba</td><td>'+s.images+'</td><td>'+c.images+'</td><td>—</td></tr></tbody></table></div>'+
+  '<ul class="kpi-notes"><li>Superficie: parches 64×64 con filtros morfológicos y de textura, clasificador '+esc(m.superficie.detector.toUpperCase())+'; umbral de imagen '+fmtNum(m.superficie.umbral_imagen,2)+', de caja '+fmtNum(m.superficie.umbral_caja,2)+'.</li>'+
+  '<li>Canto: medición geométrica del perfil ('+esc(m.canto.metodo)+'), flecha del arco y relieve local contra umbral.</li>'+
+  '<li>Vista S/C: '+fmtNum(m.vista.images)+' imágenes, '+m.vista.lofo_errors+' errores dejando fuera cada familia.</li>'+
+  '<li>Pocas imágenes de prueba y datos sintéticos: los valores son una referencia, no el desempeño en planta.</li></ul></div>';
+}
+$('#kpi-range').addEventListener('click',e=>{const b=e.target.closest('button[data-h]');if(!b)return;kpiHours=+b.dataset.h;
+  document.querySelectorAll('#kpi-range button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));run(loadKpis)});
+$('#refresh-kpi').onclick=()=>run(loadKpis);

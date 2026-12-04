@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#182225" /><link rel="manifest" href="/manifest.webmanifest" /><link rel="apple-touch-icon" href="/static/quality-192.png" />
     <title>Sistema de control de calidad</title>
     <link rel="icon" href="/static/quality.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="/static/style.css?v=20261204-r8" />
+    <link rel="stylesheet" href="/static/style.css?v=20261204-r12" />
   </head>
   <body>
     <a class="skip-link" href="#workspace">Ir al contenido</a>
@@ -15,6 +15,9 @@
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
+      <symbol id="i-chart" viewBox="0 0 24 24">
+        <path d="M4 20h16M7 16v-5m5 5V6m5 10v-8" />
+      </symbol>
       <symbol id="i-scan" viewBox="0 0 24 24">
         <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M3 12h18" />
       </symbol>
@@ -54,6 +57,9 @@
         </button>
         <button data-v="board">
           <svg><use href="#i-grid" /></svg>Vista de línea
+        </button>
+        <button data-v="kpi">
+          <svg><use href="#i-chart" /></svg>Indicadores
         </button>
         <button data-v="hist">
           <svg><use href="#i-history" /></svg>Trazabilidad
@@ -177,6 +183,10 @@
                 <div class="frame-corner bl"></div>
                 <div class="frame-corner br"></div>
                 <div class="meta" id="live-meta">Sin captura</div>
+                <div class="processing" id="processing" hidden>
+                  <div class="processing-row"><span id="processing-label">Procesando imagen…</span><span class="processing-time" id="processing-time">0,0 s</span></div>
+                  <div class="processing-track" role="progressbar" aria-labelledby="processing-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="processing-bar"><i id="processing-fill"></i></div>
+                </div>
               </div>
               <div class="capture-footer">
                 <div class="views" id="views"></div><label class="region-toggle" id="region-toggle-label" hidden><input type="checkbox" id="region-toggle">Mostrar regiones candidatas</label>
@@ -324,6 +334,40 @@
               modelos requieren validación independiente.
             </p>
           </div>
+        </section>
+        <section class="view" id="v-kpi" aria-labelledby="kpi-heading">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">PC08 · ENDEREZADO</p>
+              <h1 id="kpi-heading">Indicadores de la operación</h1>
+              <p class="subheading">Calculados con las evaluaciones guardadas en este servidor y las validaciones de Calidad.</p>
+            </div>
+            <div class="kpi-tools">
+              <div class="kpi-range" id="kpi-range" role="group" aria-label="Ventana de tiempo">
+                <button data-h="24" aria-pressed="true">24 h</button><button data-h="168" aria-pressed="false">7 días</button><button data-h="720" aria-pressed="false">30 días</button><button data-h="0" aria-pressed="false">Todo</button>
+              </div>
+              <button class="btn" id="refresh-kpi">Actualizar</button>
+            </div>
+          </div>
+          <div class="kpi-tiles" id="kpi-tiles"></div>
+          <div class="kpi-grid">
+            <article class="panel kpi-chart-panel">
+              <div class="kpi-panel-head">
+                <h2>Piezas evaluadas por <span id="kpi-scale">hora</span></h2>
+                <div class="kpi-legend"><span><i class="sw ok"></i>✓ OK</span><span><i class="sw bad"></i>× Defecto</span><span id="kpi-leg-rev"><i class="sw rev"></i>! Revisar</span></div>
+              </div>
+              <div class="kpi-chart" id="kpi-chart"></div>
+              <div class="kpi-tip" id="kpi-tip" role="status" hidden></div>
+              <details class="kpi-table"><summary>Ver como tabla</summary><table><thead><tr><th>Periodo</th><th>OK</th><th>Defecto</th><th>Revisar</th><th>Total</th></tr></thead><tbody id="kpi-table-rows"></tbody></table></details>
+            </article>
+            <article class="panel">
+              <h2>Por vista de cámara</h2>
+              <div id="kpi-views" class="kpi-views"></div>
+              <h2 class="kpi-sub">Origen de las evaluaciones</h2>
+              <div id="kpi-sources" class="kpi-sources"></div>
+            </article>
+          </div>
+          <article class="panel kpi-model" id="kpi-model"></article>
         </section>
         <section class="view" id="v-hist" aria-labelledby="hist-heading">
           <div class="page-heading">
@@ -488,6 +532,6 @@
       <p id="dlg-desc" class="dlg-desc"></p>
       <p id="dlg-cap" class="muted"></p>
     </dialog>
-    <script src="/static/app.js?v=20261204-r8"></script>
+    <script src="/static/app.js?v=20261204-r12"></script>
   </body>
 </html>

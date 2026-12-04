@@ -638,6 +638,67 @@ def stats(request: Request, horas: int = 24):
     return out
 
 
+@app.get('/api/kpis')
+def kpis(request: Request, horas: int = 24):
+    """Indicadores de la operación en PC08 a partir del historial (horas=0: todo el historial)."""
+    current_user(request)
+    now = datetime.now(timezone.utc)
+    since = (now - timedelta(hours=horas)).isoformat(timespec='seconds') if horas > 0 else ''
+    with closing(db()) as conn:
+        ev = [dict(r) for r in conn.execute(
+            "SELECT ts,pieza,veredicto,confianza,vista,fuente,analysis_json FROM inspecciones"
+            " WHERE kind='evaluacion' AND estacion='PC08' AND ts>=? ORDER BY ts", (since,))]
+        manual = [dict(r) for r in conn.execute(
+            "SELECT ts,pieza,veredicto FROM inspecciones WHERE fuente='instrumento' AND estacion='PC08' AND ts>=? ORDER BY ts", (since,))]
+    total = len(ev)
+    count = lambda v: sum(1 for e in ev if e['veredicto'] == v)
+    ms, conf = [], []
+    for e in ev:
+        a = json.loads(e['analysis_json'] or '{}')
+        if a.get('method') == 'pc08-modeb':
+            ms.append(a['predict']['inference_ms']);conf.append(e['confianza'])
+    pct = lambda xs, q: round(float(np.percentile(xs, q)), 1) if xs else None
+    # Validación: la última medición de Calidad sobre una pieza evaluada por el modelo.
+    last_manual = {m['pieza']: m['veredicto'] for m in manual}
+    model_by_piece = {e['pieza']: e['veredicto'] for e in ev if e['veredicto'] in ('OK', 'DEFECTO')}
+    pairs = [(model_by_piece[p], v) for p, v in last_manual.items() if p in model_by_piece]
+    corrected = sum(1 for m, q in pairs if m != q)
+    # Serie temporal: por hora hasta 48 h, por día en ventanas mayores.
+    hourly = 0 < horas <= 48
+    key = (lambda ts: ts[:13] + ':00') if hourly else (lambda ts: ts[:10])
+    series = {}
+    for e in ev:
+        b = series.setdefault(key(e['ts']), {'OK': 0, 'DEFECTO': 0, 'REVISAR': 0})
+        b[e['veredicto']] = b.get(e['veredicto'], 0) + 1
+    by_view = {}
+    for e in ev:
+        v = by_view.setdefault(e['vista'], {'total': 0, 'defecto': 0})
+        v['total'] += 1;v['defecto'] += e['veredicto'] == 'DEFECTO'
+    by_source = {}
+    for e in ev:by_source[e['fuente']] = by_source.get(e['fuente'], 0) + 1
+    hour_ago = (now - timedelta(hours=1)).isoformat(timespec='seconds')
+    man = app.state.predictor.manifest if app.state.predictor else None
+    model = None if not man else {
+        'version': man['version'], 'creado': man['created'], 'dataset': man['dataset'],
+        'superficie': {'detector': man['surface']['detector'], 'umbral_imagen': man['surface']['image_threshold'],
+                       'umbral_caja': man['surface']['box_threshold'], 'prueba': man['surface']['test'], 'cv': man['surface']['cv']},
+        'canto': {'metodo': man['canto']['method'], 'prueba': man['canto']['test']},
+        'vista': man['view'], 'confianza': man['confidence']}
+    return {'ventana_horas': horas, 'desde': since or None, 'generado': now.isoformat(timespec='seconds'),
+            'piezas': total, 'ok': count('OK'), 'defecto': count('DEFECTO'), 'revisar': count('REVISAR'),
+            'tasa_defecto': round(count('DEFECTO') / total, 4) if total else None,
+            'ultima_hora': sum(1 for e in ev if e['ts'] >= hour_ago),
+            'inferencia_ms': {'mediana': pct(ms, 50), 'p95': pct(ms, 95), 'n': len(ms)},
+            'confianza_media': round(sum(conf) / len(conf), 4) if conf else None,
+            'validacion': {'validadas': len(pairs), 'corregidas': corrected,
+                           'tasa_correccion': round(corrected / len(pairs), 4) if pairs else None,
+                           'falsas_alarmas': sum(1 for m, q in pairs if m == 'DEFECTO' and q == 'OK'),
+                           'omisiones': sum(1 for m, q in pairs if m == 'OK' and q == 'DEFECTO'),
+                           'cobertura': round(len(pairs) / total, 4) if total else None},
+            'serie': {'escala': 'hora' if hourly else 'dia', 'puntos': [{'t': k, **v} for k, v in sorted(series.items())]},
+            'por_vista': by_view, 'por_fuente': by_source, 'modelo': model}
+
+
 @app.get("/api/image/{iid}")
 def image(request: Request, iid: int, overlay: bool=False):
     api_actor(request)
