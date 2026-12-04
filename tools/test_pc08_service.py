@@ -1,7 +1,6 @@
 """Prueba de integración con base temporal; requiere PC08_TEST_DATASET."""
 import hashlib
 import io
-import json
 import os
 from pathlib import Path
 import sqlite3
