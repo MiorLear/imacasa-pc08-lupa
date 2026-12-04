@@ -34,6 +34,8 @@ from PIL import Image, ImageDraw
 from pc08_runtime import SampleCatalog, prepare_image, analyze_image, MAX_BYTES
 from pc08_ml import ModelBundle, attach_prediction
 from modeb.infer import Predictor
+from modeb.explain import explain
+from collections import OrderedDict
 import numpy as np
 from fastapi.responses import (FileResponse, JSONResponse, RedirectResponse,
                                Response, StreamingResponse)
@@ -356,6 +358,79 @@ def sample_image(request: Request,sid: str):
     if not row:raise HTTPException(404,'Muestra no encontrada')
     mime={'.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp'}[Path(row['file']).suffix.lower()]
     return FileResponse(app.state.samples.root/row['file'],media_type=mime,headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
+
+
+def _cached(store,key,size,make):
+    """Caché LRU en memoria; las muestras del dataset no cambian mientras corre el servicio."""
+    if key in store:
+        store.move_to_end(key);return store[key]
+    value=make();store[key]=value
+    while len(store)>size:store.popitem(last=False)
+    return value
+
+
+ANALYSIS_CACHE:OrderedDict=OrderedDict()
+FILTER_CACHE:OrderedDict=OrderedDict()
+
+
+def overlay_jpeg(im,regions):
+    """Imagen PIL + regiones -> JPEG con las cajas dibujadas (mismo estilo que /api/image?overlay=1)."""
+    im=im.convert('RGB').copy();draw=ImageDraw.Draw(im);lw=max(3,im.width//250)
+    for r in regions:
+        draw.rectangle(r['bbox_xyxy'],outline='#e5482b',width=lw)
+        tag=r['id']+(' '+format(r['score'],'.2f') if r.get('score') is not None else '')
+        draw.text((r['bbox_xyxy'][0],max(0,r['bbox_xyxy'][1]-6*lw)),tag,fill='#e5482b',font_size=5*lw)
+    buf=io.BytesIO();im.save(buf,format='JPEG',quality=88)
+    return 'data:image/jpeg;base64,'+base64.b64encode(buf.getvalue()).decode()
+
+
+def sample_rgb(sid):
+    sample=app.state.samples.by_id.get(sid)
+    if not sample:raise HTTPException(404,'Muestra no encontrada')
+    im,_=prepare_image(app.state.samples.read(sid))
+    return sample,im
+
+
+@app.get('/api/samples/{sid}/analysis')
+async def sample_analysis(request: Request,sid: str):
+    """Veredicto de una muestra del dataset sin registrarla en el historial (modo exhibición)."""
+    api_actor(request)
+    if not app.state.predictor:raise HTTPException(503,'Modelo no configurado (MODEB_DIR).')
+    def make():
+        sample,im=sample_rgb(sid)
+        if sample['view'] not in ('S','C'):
+            return {'sample_id':sid,'veredicto':None,'confianza':None,'vista':VIEWS.get(sample['view']),
+                    'analysis':{'message':'El modelo solo evalúa superficie y canto','regions':[]},'overlay':None,'filtros':False}
+        result=run_predict(im,sample['view']);analysis=modeb_analysis(result)
+        return {'sample_id':sid,'veredicto':result['verdict'],'confianza':result['confidence'],'vista':VIEWS[sample['view']],
+                'analysis':analysis,'overlay':overlay_jpeg(im,analysis['regions']) if analysis['regions'] else None,'filtros':True}
+    return await run_in_threadpool(_cached,ANALYSIS_CACHE,sid,256,make)
+
+
+@app.get('/api/samples/{sid}/filters')
+async def sample_filters(request: Request,sid: str):
+    api_actor(request)
+    if not app.state.predictor:raise HTTPException(503,'Modelo no configurado (MODEB_DIR).')
+    def make():
+        sample,im=sample_rgb(sid)
+        if sample['view'] not in ('S','C'):raise HTTPException(422,'El modelo solo evalúa superficie y canto.')
+        return {'vista':VIEWS[sample['view']],'panels':explain(np.asarray(im),sample['view'],app.state.predictor)}
+    return await run_in_threadpool(_cached,FILTER_CACHE,('s',sid),24,make)
+
+
+@app.get('/api/cases/{iid}/filters')
+async def case_filters(request: Request,iid: int):
+    api_actor(request)
+    if not app.state.predictor:raise HTTPException(503,'Modelo no configurado (MODEB_DIR).')
+    with closing(db()) as conn:
+        row=conn.execute('SELECT image_blob,analysis_json FROM inspecciones WHERE id=?',(iid,)).fetchone()
+    if not row or not row['image_blob']:raise HTTPException(404,'Sin imagen')
+    view=(json.loads(row['analysis_json'] or '{}')).get('view')
+    if view not in ('S','C'):raise HTTPException(422,'Este caso no tiene vista de superficie o canto.')
+    def make():
+        im=Image.open(io.BytesIO(row['image_blob'])).convert('RGB')
+        return {'vista':VIEWS[view],'panels':explain(np.asarray(im),view,app.state.predictor)}
+    return await run_in_threadpool(_cached,FILTER_CACHE,('c',iid),24,make)
 
 
 @app.post('/api/evaluate')

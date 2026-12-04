@@ -1,5 +1,5 @@
 "use strict";
-const CACHE='quality-shell-v4';
+const CACHE='quality-shell-v5';
 const OFFLINE='/static/offline.html';
 const PUBLIC_ASSETS=[OFFLINE,'/static/quality.svg','/static/quality-192.png','/static/quality-512.png'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(PUBLIC_ASSETS)));self.skipWaiting()});

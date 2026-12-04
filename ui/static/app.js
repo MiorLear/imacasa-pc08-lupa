@@ -184,18 +184,18 @@ function caseFinding(event) {
 }
 function showLive(event) {
   shownEvent=event||null;
-  const reference=event?.kind==='exhibicion',upload=event?.kind==='carga',a0=event?.analysis;
+  const shown=event?.kind==='exhibicion'&&!!event?.veredicto,pending=event?.kind==='exhibicion'&&event?.pending,reference=event?.kind==='exhibicion'&&!shown,upload=event?.kind==='carga',a0=event?.analysis;
   const model=a0?.method==='pc08-modeb',a=model?null:a0;
   $('#camera-label').textContent=liveStation+' · '+CAT.estaciones[liveStation].nombre;
   $('#views').innerHTML=event?.vista?'<span class="on">'+esc(viewName(event.vista))+'</span>':'';
-  $('#views-note').textContent=liveStation!=='PC08'?'Estación reservada para integración futura.':reference?'Referencia sintética. La etiqueta pertenece al dataset y no es una predicción.':upload?'Archivo de este caso. No se añade al dataset ni a la exhibición.':'Captura conservada con esta evaluación. '+(model?'Las cajas marcan las regiones donde el modelo ve el defecto.':'Las regiones son indicios exploratorios.');
+  $('#views-note').textContent=liveStation!=='PC08'?'Estación reservada para integración futura.':shown?'Resultado del modelo sobre esta muestra del dataset. La exhibición no guarda registros; usa Ampliar captura para revisar los filtros.':reference?'Referencia sintética. La etiqueta pertenece al dataset y no es una predicción.':upload?'Archivo de este caso. No se añade al dataset ni a la exhibición.':'Captura conservada con esta evaluación. '+(model?'Las cajas marcan las regiones donde el modelo ve el defecto.':'Las regiones son indicios exploratorios.');
   const verdict=event?.veredicto;
   $('#decision-panel').className='panel decision-panel'+(verdict?' '+verdict:'');
   $('#live-verdict').className='verdict'+(verdict?' '+verdict:'');
-  $('#live-verdict').textContent=reference||upload?'Sin evaluar':a?'Revisión requerida':verdict||'Sin evaluaciones';
+  $('#live-verdict').textContent=pending?'Analizando…':reference||upload?'Sin evaluar':a?'Revisión requerida':verdict||'Sin evaluaciones';
   $('#decision-symbol').textContent=reference||upload?'—':{OK:'✓',DEFECTO:'×',REVISAR:'!'}[verdict]||'—';
-  $('#decision-action').textContent=reference||upload?'Selecciona Evaluar caso y guardar para ejecutar el análisis.':a?a.message:ACTIONS[verdict]||'Selecciona una muestra o sube una imagen.';
-  $('#live-def').textContent=reference?'Sin análisis ejecutado':upload?'Archivo preparado':caseFinding(event);
+  $('#decision-action').textContent=pending?'El modelo está revisando la muestra.':reference||upload?'Selecciona Evaluar caso y guardar para ejecutar el análisis.':a?a.message:ACTIONS[verdict]||'Selecciona una muestra o sube una imagen.';
+  $('#live-def').textContent=pending?'Analizando…':reference?(event?.error||'Sin análisis ejecutado'):upload?'Archivo preparado':caseFinding(event);
   $('#live-conf').textContent=event?.fuente==='instrumento'?'Confirmación de calidad':a||reference||upload?'No disponible':event?pct(event.confianza):'—';
   $('#live-bar').style.width=model?Math.round(100*event.confianza)+'%':'0%';
   $('#live-piece').textContent=event?.pieza||'—';
@@ -210,17 +210,18 @@ function showLive(event) {
   $('#case-checks-details').hidden=!a;$('#case-checks-details').open=!!a?.trained_model;
   $('#case-checks').innerHTML=a?a.checks.map(c=>'<div><strong>'+esc(c.class)+(c.ml_score!=null?' <b class="ml-score">'+Number(c.ml_score).toFixed(3)+' / 1</b>':'')+'</strong><span>'+esc(checkStatus(c.status))+'</span></div>').join(''):'';
   $('#region-toggle-label').hidden=!a0?.regions?.length;
-  $('#region-toggle').checked=false;
-  const url=event?.image_url;
+  // En exhibición las cajas se muestran de entrada para que el resultado se vea en la rotación.
+  $('#region-toggle').checked=!!(shown&&event.overlay);
+  const url=shown&&event.overlay?event.overlay:event?.image_url;
   $('#live-img').hidden=!url;$('#frame-empty').hidden=!!url;$('#enlarge-live').disabled=!url;
   if(url)$('#live-img').src=url;else $('#live-img').removeAttribute('src');
-  $('#frame-source').textContent=reference?'REFERENCIA SINTÉTICA':upload?'ARCHIVO DEL CASO':event?.kind==='evaluacion'?'CASO GUARDADO':'SIN CAPTURA';
+  $('#frame-source').textContent=shown?'EXHIBICIÓN · RESULTADO DEL MODELO':reference?'REFERENCIA SINTÉTICA':upload?'ARCHIVO DEL CASO':event?.kind==='evaluacion'?'CASO GUARDADO':'SIN CAPTURA';
   $('#live-meta').textContent=event?[event.pieza,viewName(event.vista),event.ts?fmtTime(event.ts):'Sin registrar'].join(' · '):'Sin captura';
   $('#frame-empty strong').textContent=liveStation==='PC08'?'Sin captura seleccionada':'Integración futura';
   $('#frame-empty span').textContent=liveStation==='PC08'?'Selecciona una imagen del dataset.':'Esta estación todavía no recibe evaluaciones.';
 }
 function checkStatus(value){return ({indicio_ml_experimental:'Supera el umbral · revisar',bajo_umbral_ml_no_concluyente:'Bajo el umbral · no descarta el defecto',no_evaluable_en_esta_vista:'No evaluable con esta captura',pendiente_clasificacion_ml:'Textura localizada; clase pendiente',sin_indicio_en_ventana_no_concluyente:'Sin indicio concluyente',sin_indicio_cromatico_no_concluyente:'Sin indicio cromático concluyente',indicio_cromatico_compatible_quemada:'Indicio cromático compatible con quemada'})[value]||value.replaceAll('_',' ')}
-$('#region-toggle').onchange=()=>{if(shownEvent?.id)$('#live-img').src=shownEvent.image_url+($('#region-toggle').checked?'?overlay=1':'')};
+$('#region-toggle').onchange=()=>{const on=$('#region-toggle').checked;if(shownEvent?.overlay)$('#live-img').src=on?shownEvent.overlay:shownEvent.image_url;else if(shownEvent?.id)$('#live-img').src=shownEvent.image_url+(on?'?overlay=1':'')};
 $("#live-img").onerror = () => {
   $("#enlarge-live").disabled = true;
   $("#live-img").hidden = true;
@@ -266,10 +267,36 @@ $("#enlarge-live").onclick = () => {
   setPaused(true);
   renderFeed();
   stopExhibition();
-  $("#dlg-img").src = $("#live-img").src;
-  $("#dlg-cap").textContent = `${shownEvent.pieza} · ${viewName(shownEvent.vista)}${shownEvent.ts?' · '+fmtTs(shownEvent.ts):' · Sin registrar'}`;
-  $("#dlg").showModal();
+  const e=shownEvent,model=e.analysis?.method==='pc08-modeb';
+  openDetail({
+    cap:`${e.pieza} · ${viewName(e.vista)}${e.ts?' · '+fmtTs(e.ts):' · Sin registrar'}`,
+    original:e.image_url,
+    result:e.overlay||(e.id&&e.analysis?.regions?.length?e.image_url+'?overlay=1':null),
+    filters:e.kind==='exhibicion'&&e.sample_id&&e.veredicto?'/api/samples/'+encodeURIComponent(e.sample_id)+'/filters':e.id&&model?'/api/cases/'+Number(e.id)+'/filters':null,
+  });
 };
+// Detalle: captura, resultado con cajas y cada filtro que aplicó el modelo.
+let detailToken=0;
+function openDetail({cap,original,result,filters}){
+  const token=++detailToken,tabs=[{key:'captura',title:'Captura',desc:'Imagen conservada tal como se recibió.',image:original}];
+  if(result)tabs.push({key:'resultado',title:'Resultado',desc:'Regiones donde el modelo ubica el defecto.',image:result});
+  const paint=(list,active,note)=>{
+    $('#dlg-tabs').innerHTML=list.map(t=>'<button type="button" role="tab" data-k="'+esc(t.key)+'" aria-selected="'+(t.key===active)+'">'+esc(t.title)+'</button>').join('')+(note?'<span class="dlg-note">'+esc(note)+'</span>':'');
+    const t=list.find(x=>x.key===active)||list[0];
+    $('#dlg-img').src=t.image;$('#dlg-img').alt=t.title;$('#dlg-desc').textContent=t.desc||'';
+    $('#dlg-tabs').onclick=(ev)=>{const b=ev.target.closest('button[data-k]');if(b)paint(list,b.dataset.k,note)};
+  };
+  $('#dlg-cap').textContent=cap;
+  paint(tabs,result?'resultado':'captura',filters?'Cargando filtros…':'');
+  $('#dlg').showModal();
+  if(!filters)return;
+  api(filters).then(data=>{
+    if(token!==detailToken)return;
+    const extra=data.panels.filter(p=>p.key!=='original').map(p=>({...p,title:p.title}));
+    const current=$('#dlg-tabs [aria-selected="true"]')?.dataset.k||'captura';
+    paint([...tabs,...extra],current,'');
+  }).catch(err=>{if(token===detailToken)paint(tabs,$('#dlg-tabs [aria-selected="true"]')?.dataset.k||'captura','Filtros no disponibles: '+err.message)});
+}
 function renderSummary() {
   const stats = STATS[liveStation] || { conteo: {}, top: [] };
   const counts = stats.conteo;
@@ -429,7 +456,7 @@ async function loadHistory() {
     data.items
       .map(
         (row) =>
-          `<tr><td class="h-ts" data-label="Fecha y hora">${fmtTs(row.ts)}</td><td data-label="Estación">${esc(row.estacion)}</td><td class="mono h-piece" data-label="Pieza">${esc(row.pieza)}</td><td class="h-verdict" data-label="Veredicto">${pill(row.veredicto)}</td><td data-label="Hallazgo">${esc(caseFinding(row))}</td><td class="num" data-label="Confianza">${row.fuente === "instrumento" ? "No aplica" : pct(row.confianza)}</td><td class="num" data-label="Medida">${row.medida_mm != null ? esc(row.medida_mm) + " mm" : "—"}</td><td data-label="Origen">${row.fuente === "instrumento" ? "Calidad" : row.fuente === "archivo" ? "Archivo de caso" : "Dataset"}${row.usuario ? " · " + esc(row.usuario) : ""}</td><td class="h-actions" data-label="Imagen">${row.tiene_img ? `<button class="text-btn" data-img="${Number(row.id)}" data-cap="${esc(row.pieza + " · " + viewName(row.vista))}">Ver imagen</button><button class="text-btn" data-case="${Number(row.id)}">Abrir caso</button>` : "—"}</td></tr>`,
+          `<tr><td class="h-ts" data-label="Fecha y hora">${fmtTs(row.ts)}</td><td data-label="Estación">${esc(row.estacion)}</td><td class="mono h-piece" data-label="Pieza">${esc(row.pieza)}</td><td class="h-verdict" data-label="Veredicto">${pill(row.veredicto)}</td><td data-label="Hallazgo">${esc(caseFinding(row))}</td><td class="num" data-label="Confianza">${row.fuente === "instrumento" ? "No aplica" : pct(row.confianza)}</td><td class="num" data-label="Medida">${row.medida_mm != null ? esc(row.medida_mm) + " mm" : "—"}</td><td data-label="Origen">${row.fuente === "instrumento" ? "Calidad" : row.fuente === "archivo" ? "Archivo de caso" : "Dataset"}${row.usuario ? " · " + esc(row.usuario) : ""}</td><td class="h-actions" data-label="Imagen">${row.tiene_img ? `<button class="text-btn" data-img="${Number(row.id)}" data-regions="${row.analysis?.regions?.length ? 1 : 0}" data-model="${row.analysis?.method === "pc08-modeb" ? 1 : 0}" data-cap="${esc(row.pieza + " · " + viewName(row.vista))}">Ver imagen</button><button class="text-btn" data-case="${Number(row.id)}">Abrir caso</button>` : "—"}</td></tr>`,
       )
       .join("") ||
     '<tr><td colspan="9" class="muted">Sin resultados para estos filtros.</td></tr>';
@@ -469,9 +496,8 @@ $("#rows").addEventListener("click", (event) => {
   if(caseButton){run(async()=>{const record=await api("/api/cases/"+Number(caseButton.dataset.case));selectRecordedCase(record);switchView("live");});return;}
   const button = event.target.closest("button[data-img]");
   if (!button) return;
-  $("#dlg-img").src = "/api/image/" + Number(button.dataset.img);
-  $("#dlg-cap").textContent = button.dataset.cap + " · Captura del caso";
-  $("#dlg").showModal();
+  const iid=Number(button.dataset.img);
+  openDetail({cap:button.dataset.cap+' · Captura del caso',original:'/api/image/'+iid,result:button.dataset.regions==='1'?'/api/image/'+iid+'?overlay=1':null,filters:button.dataset.model==='1'?'/api/cases/'+iid+'/filters':null});
 });
 $("#dlg").addEventListener("click", (event) => {
   if (event.target === event.currentTarget) {
@@ -589,24 +615,49 @@ run(async () => {
 
 // La exhibición es solo una presentación local: nunca POST ni escritura de historial.
 let sampleItems=[], sampleIndex=0, exhibitionTimer=null, pendingCaseFile=null, casePreviewURL=null, evaluatingCase=false;
-function stopExhibition(){clearInterval(exhibitionTimer);exhibitionTimer=null;}
+let sampleToken=0, exhibitionRun=0;
+const RESULT_MIN_MS=2500, CYCLE_MS=8000;
+function stopExhibition(){exhibitionRun++;clearTimeout(exhibitionTimer);exhibitionTimer=null;}
 function disposeCasePreview(){if(casePreviewURL)URL.revokeObjectURL(casePreviewURL);casePreviewURL=null;}
 function resetCaseFile(){disposeCasePreview();pendingCaseFile=null;$('#case-file').value='';$('#upload-case-view').hidden=true;}
-function showSample(sample){
+// Muestra la imagen, pide el análisis (sin guardar) y resuelve cuando el resultado ya está en pantalla.
+async function showSample(sample){
   if(!sample)return;
+  const token=++sampleToken;
   $('#sample-select').value=sample.id;
   $('#sample-reference').textContent='Etiqueta de referencia: '+sample.labels.join(' + ')+' · '+sample.batch+' · no es una predicción';
-  showLive({kind:'exhibicion',image_url:sample.image_url,sample_id:sample.id,pieza:sample.id,vista:({S:'superficie',C:'canto',T:'oblicua'})[sample.view],fuente:'dataset'});
+  const base={kind:'exhibicion',image_url:sample.image_url,sample_id:sample.id,pieza:sample.id,vista:({S:'superficie',C:'canto',T:'oblicua'})[sample.view],fuente:'dataset'};
+  showLive({...base,pending:sample.view==='S'||sample.view==='C'});
   $('#evaluate-case').disabled=false;
   $('#evaluate-case').textContent='Evaluar caso y guardar';
+  if(sample.view!=='S'&&sample.view!=='C'){if(token===sampleToken)showLive(base);return true;}
+  try{
+    const r=await api('/api/samples/'+encodeURIComponent(sample.id)+'/analysis');
+    if(token!==sampleToken)return false;
+    showLive({...base,veredicto:r.veredicto,confianza:r.confianza,analysis:r.analysis,overlay:r.overlay});
+  }catch(err){
+    if(token!==sampleToken)return false;
+    showLive({...base,error:'Análisis no disponible: '+err.message});
+  }
+  return true;
 }
 function startExhibition(){
   stopExhibition();resetCaseFile();
   if(liveStation!=='PC08')return;
   setPaused(false);
   if(!sampleItems.length){showLive(null);$('#case-message').textContent='El catálogo está vacío. Configura DATASET_DIR en el servidor.';$('#evaluate-case').disabled=true;return;}
-  showSample(sampleItems[sampleIndex%sampleItems.length]);
-  exhibitionTimer=setInterval(()=>{if(!document.hidden&&!evaluatingCase){sampleIndex=(sampleIndex+1)%sampleItems.length;showSample(sampleItems[sampleIndex]);}},8000);
+  const run=++exhibitionRun;
+  const step=async()=>{
+    if(run!==exhibitionRun||paused)return;
+    if(document.hidden||evaluatingCase){exhibitionTimer=setTimeout(step,1000);return;}
+    const t0=performance.now();
+    const ok=await showSample(sampleItems[sampleIndex%sampleItems.length]);
+    if(run!==exhibitionRun||paused||!ok)return;
+    // El resultado queda al menos RESULT_MIN_MS en pantalla aunque el análisis tarde.
+    const wait=Math.max(RESULT_MIN_MS,CYCLE_MS-(performance.now()-t0));
+    exhibitionTimer=setTimeout(()=>{sampleIndex=(sampleIndex+1)%sampleItems.length;step();},wait);
+  };
+  step();
 }
 function chooseSample(id){
   const index=sampleItems.findIndex(s=>s.id===id);if(index<0)return;
