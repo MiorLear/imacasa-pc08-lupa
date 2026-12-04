@@ -2268,3 +2268,34 @@ th {
     max-width: 98px;
   }
 }
+
+/* Historial: acciones separadas y tarjetas en teléfono */
+.hist-table .h-actions .text-btn + .text-btn { margin-left: 16px; }
+@media (max-width: 700px) {
+  .table-wrap:has(.hist-table) { overflow-x: visible; }
+  .hist-table thead { display: none; }
+  .hist-table, .hist-table tbody, .hist-table tr, .hist-table td { display: block; width: 100%; }
+  .hist-table tr {
+    display: grid; grid-template-columns: 1fr auto; column-gap: 12px;
+    background: #fff; border: 1px solid #e3e8e8; border-radius: 14px;
+    padding: 12px 14px 6px; margin-bottom: 12px;
+  }
+  .hist-table td {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+    grid-column: 1 / -1; padding: 5px 0; border: 0; white-space: normal; text-align: right;
+  }
+  .hist-table td::before {
+    content: attr(data-label); flex: none; text-align: left;
+    font-size: 11px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: var(--muted);
+  }
+  /* Encabezado de la tarjeta: pieza y veredicto en la misma línea, fecha debajo */
+  .hist-table td.h-piece { grid-column: 1; grid-row: 1; font-size: 15px; font-weight: 600; justify-content: flex-start; text-align: left; }
+  .hist-table td.h-verdict { grid-column: 2; grid-row: 1; justify-content: flex-end; }
+  .hist-table td.h-ts { grid-row: 2; justify-content: flex-start; color: var(--muted); font-size: 13px; padding-top: 0; border-bottom: 1px solid #eef1f1; padding-bottom: 8px; margin-bottom: 4px; }
+  .hist-table td.h-piece::before, .hist-table td.h-verdict::before, .hist-table td.h-ts::before { display: none; }
+  .hist-table td.h-actions { justify-content: flex-start; gap: 20px; border-top: 1px solid #eef1f1; margin-top: 4px; padding-top: 2px; }
+  .hist-table td.h-actions::before { display: none; }
+  .hist-table td.h-actions .text-btn + .text-btn { margin-left: 0; }
+  .hist-table td[colspan] { text-align: left; }
+  .hist-table td[colspan]::before { display: none; }
+}
