@@ -2,8 +2,12 @@
 
 Inspección visual asistida por IA para la estación de Enderezado (PC08) de IMACASA. Ingeniería de la IA, Key Instituto Kriete.
 
+- **Sitio del proyecto (destino del QR del reporte ejecutivo):** https://miorlear.github.io/imacasa-pc08-lupa/
+  Animación, demo, plan a 6 meses, ruta crítica, actores, riesgos, presupuesto con fuentes y retorno.
+- **Reporte detallado, Entrega 2 (versión pública):** [`docs/entrega2/Reporte_Detallado_Lupa_PC08.pdf`](docs/entrega2/Reporte_Detallado_Lupa_PC08.pdf)
+- **Reporte ejecutivo, Entrega 2:** 2 páginas con QR al sitio. Solo en el repositorio privado, porque incluye una foto de la visita.
 - **Prueba de concepto animada:** https://miorlear.github.io/imacasa-pc08-lupa/animacion/
-- **Reporte (versión pública):** [`docs/reporte/CP1_EquipoLupa_PC08_publico.pdf`](docs/reporte/CP1_EquipoLupa_PC08_publico.pdf)
+- **Checkpoint 1 (versión pública):** [`docs/reporte/CP1_EquipoLupa_PC08_publico.pdf`](docs/reporte/CP1_EquipoLupa_PC08_publico.pdf)
 
 Integrantes: Adriana María Castillo Ramírez, Juan Pablo Ramírez Cierra, Miguel Orlando Ledezma Arévalo, Marco Vinicio Rosales Mayora.
 
@@ -19,8 +23,11 @@ Integrantes: Adriana María Castillo Ramírez, Juan Pablo Ramírez Cierra, Migue
 | `.github/workflows/ci.yml` | CI: lint, pruebas y build + prueba de humo de la imagen Docker |
 | `tools/pc08_modeb/` | Entrenamiento y evaluación del modo (b) y exportación del paquete de modelos |
 | `mock-service/` | Servicio mock del Checkpoint 1 (histórico; ya no se levanta) |
+| `docs/index.html` | Sitio del proyecto (GitHub Pages, desde `main:/docs`): todo lo que no cabe en el reporte ejecutivo |
+| `docs/entrega2/` | Reporte detallado de la Entrega 2: `reporte_detallado.html` (fuente), el PDF público y sus figuras (`img/`), incluido el QR del sitio |
+| `tools/build_entrega2.py`, `tools/entrega2_figs.py` | Generan las figuras (ruta crítica, riesgos, actores, retorno) y el PDF del reporte detallado |
 | `docs/animacion/` | Prueba de concepto animada de la cuna de inspección (figura isométrica SVG). Se publica con GitHub Pages |
-| `docs/reporte/` | `reporte.html` (fuente del informe) y el PDF público |
+| `docs/reporte/` | Checkpoint 1: `reporte.html` (fuente del informe) y el PDF público |
 | `docs/capturas/` | Capturas de la UI usadas en el reporte |
 | `docs/evidencias/` | Salida de `curl` por el túnel (con el token enmascarado) y estado de Docker |
 | `tools/build_pdf.py` | Genera el PDF público o el de entrega desde `reporte.html` |
@@ -438,7 +445,25 @@ node docs/animacion/build.mjs
 node docs/animacion/build.mjs --dark
 ```
 
-## Generar el PDF
+## Generar los PDF
+
+### Entrega 2: reporte detallado
+
+Necesitas Google Chrome (lo usa sin interfaz para imprimir). El script regenera las figuras y escribe el PDF público, con el token reemplazado por un aviso y sin fotos de la visita:
+
+```bash
+python tools/build_entrega2.py
+```
+
+Con `--privado` también escribe la versión de entrega, con el token de `.env` y las fotos, en `../imacasa-pc08-lupa-privado/entregables/entrega2/`:
+
+```bash
+python tools/build_entrega2.py --privado
+```
+
+El reporte ejecutivo (`entregables/entrega2/reporte_ejecutivo.html` en el repositorio privado) se imprime a PDF con Chrome de la misma forma.
+
+### Checkpoint 1
 
 Necesitas Python con Playwright (`pip install playwright` y `playwright install chromium`).
 
