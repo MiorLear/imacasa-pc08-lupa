@@ -12,7 +12,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageOps
+from PIL import Image, ImageOps
 import plotly.graph_objects as go
 import plotly
 from plotly.offline import get_plotlyjs

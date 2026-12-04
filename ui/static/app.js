@@ -178,15 +178,17 @@ function setPaused(value) {
 $('#resume-live').onclick=()=>startExhibition();
 $('#pause').onclick=()=>{if(paused)startExhibition();else {stopExhibition();setPaused(true)}};
 function caseFinding(event) {
+  if(event?.analysis?.method==='pc08-modeb')return event.analysis.message;
   if(event?.analysis)return event.analysis.hypotheses.join(' · ')||'Sin clasificación automática';
   return event?.defecto?defName(event.defecto):event?.fuente==='instrumento'?'Sin defecto confirmado':'Sin hallazgo';
 }
 function showLive(event) {
   shownEvent=event||null;
-  const reference=event?.kind==='exhibicion',upload=event?.kind==='carga',a=event?.analysis;
+  const reference=event?.kind==='exhibicion',upload=event?.kind==='carga',a0=event?.analysis;
+  const model=a0?.method==='pc08-modeb',a=model?null:a0;
   $('#camera-label').textContent=liveStation+' · '+CAT.estaciones[liveStation].nombre;
   $('#views').innerHTML=event?.vista?'<span class="on">'+esc(viewName(event.vista))+'</span>':'';
-  $('#views-note').textContent=liveStation!=='PC08'?'Estación reservada para integración futura.':reference?'Referencia sintética. La etiqueta pertenece al dataset y no es una predicción.':upload?'Archivo de este caso. No se añade al dataset ni a la exhibición.':'Captura conservada con esta evaluación. Las regiones son indicios exploratorios.';
+  $('#views-note').textContent=liveStation!=='PC08'?'Estación reservada para integración futura.':reference?'Referencia sintética. La etiqueta pertenece al dataset y no es una predicción.':upload?'Archivo de este caso. No se añade al dataset ni a la exhibición.':'Captura conservada con esta evaluación. '+(model?'Las cajas marcan las regiones donde el modelo ve el defecto.':'Las regiones son indicios exploratorios.');
   const verdict=event?.veredicto;
   $('#decision-panel').className='panel decision-panel'+(verdict?' '+verdict:'');
   $('#live-verdict').className='verdict'+(verdict?' '+verdict:'');
@@ -195,19 +197,19 @@ function showLive(event) {
   $('#decision-action').textContent=reference||upload?'Selecciona Evaluar caso y guardar para ejecutar el análisis.':a?a.message:ACTIONS[verdict]||'Selecciona una muestra o sube una imagen.';
   $('#live-def').textContent=reference?'Sin análisis ejecutado':upload?'Archivo preparado':caseFinding(event);
   $('#live-conf').textContent=event?.fuente==='instrumento'?'Confirmación de calidad':a||reference||upload?'No disponible':event?pct(event.confianza):'—';
-  $('#live-bar').style.width='0%';
+  $('#live-bar').style.width=model?Math.round(100*event.confianza)+'%':'0%';
   $('#live-piece').textContent=event?.pieza||'—';
   $('#live-st').textContent=event?liveStation+' · '+CAT.estaciones[liveStation].nombre:'—';
   $('#live-meas').textContent=event?.medida_mm!=null?event.medida_mm+' mm':'—';
   $('#live-view').textContent=event?viewName(event.vista):'—';
   $('#live-ts').textContent=event?.ts?fmtTs(event.ts):'No registrada';
   $('#review-piece').hidden=!event?.id||!canValidate()||event.fuente==='instrumento';
-  const partition={train:'Muestra usada en entrenamiento',test:'Muestra reservada para prueba',external:'Archivo externo; generalización sin validar'}[a?.ml?.input_partition]||'';
-  $('#analysis-message').textContent=a?(a.trained_model?'ML experimental · '+a.ml.version+'. '+partition+'. Puntuaciones sin calibrar; umbral 0,50. Las cajas provienen de filtros. ':'Método exploratorio. '+(a.ml?.reason||'')+' ')+(a.capture_assumption||'')+' No confirma ausencia de defectos.':'';
+  const partition={train:'Muestra usada en entrenamiento',test:'Muestra reservada para prueba',external:'Archivo externo; generalización sin validar'}[model?a0.input_partition:a?.ml?.input_partition]||'';
+  $('#analysis-message').textContent=model?['Modelo '+a0.model_version+' · modo b (veredicto y localización)',partition,'Confianza sin calibrar: margen respecto al umbral','Inferencia '+a0.predict.inference_ms+' ms'].filter(Boolean).join('. ')+'.':a?(a.trained_model?'ML experimental · '+a.ml.version+'. '+partition+'. Puntuaciones sin calibrar; umbral 0,50. Las cajas provienen de filtros. ':'Método exploratorio. '+(a.ml?.reason||'')+' ')+(a.capture_assumption||'')+' No confirma ausencia de defectos.':'';
   $('#model-report-link').hidden=!a?.trained_model;
   $('#case-checks-details').hidden=!a;$('#case-checks-details').open=!!a?.trained_model;
   $('#case-checks').innerHTML=a?a.checks.map(c=>'<div><strong>'+esc(c.class)+(c.ml_score!=null?' <b class="ml-score">'+Number(c.ml_score).toFixed(3)+' / 1</b>':'')+'</strong><span>'+esc(checkStatus(c.status))+'</span></div>').join(''):'';
-  $('#region-toggle-label').hidden=!a?.regions?.length;
+  $('#region-toggle-label').hidden=!a0?.regions?.length;
   $('#region-toggle').checked=false;
   const url=event?.image_url;
   $('#live-img').hidden=!url;$('#frame-empty').hidden=!!url;$('#enlarge-live').disabled=!url;

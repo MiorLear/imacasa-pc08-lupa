@@ -1,7 +1,6 @@
 """Prueba de integración con base temporal; requiere PC08_TEST_DATASET."""
 import hashlib
 import io
-import json
 import os
 from pathlib import Path
 import sqlite3
@@ -20,7 +19,7 @@ class ServiceFlow(unittest.TestCase):
     def test_dataset_case_upload_and_persistence(self):
         with tempfile.TemporaryDirectory(prefix='pc08-service-') as tmp:
             os.environ.update(DB_PATH=str(Path(tmp)/'history.db'),DATASET_DIR=os.environ['PC08_TEST_DATASET'],
-                              UI_USERS='qa:test-password:calidad',API_TOKEN='test-service-token')
+                              UI_USERS='qa:test-password:calidad',API_TOKEN='test-service-token',MODEB_DIR='')
             import app as service
             with closing(sqlite3.connect(os.environ['DB_PATH'])) as conn:
                 conn.executescript(service.SCHEMA)

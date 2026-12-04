@@ -22,8 +22,8 @@ import random
 import secrets
 import sqlite3
 import time
+import base64
 import uuid
-import io
 from contextlib import asynccontextmanager, closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -33,7 +33,9 @@ from starlette.concurrency import run_in_threadpool
 from PIL import Image, ImageDraw
 from pc08_runtime import SampleCatalog, prepare_image, analyze_image, MAX_BYTES
 from pc08_ml import ModelBundle, attach_prediction
-from fastapi.responses import (FileResponse, HTMLResponse, JSONResponse, RedirectResponse,
+from modeb.infer import Predictor
+import numpy as np
+from fastapi.responses import (FileResponse, JSONResponse, RedirectResponse,
                                Response, StreamingResponse)
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
@@ -45,6 +47,9 @@ BASE = Path(__file__).parent
 DB_PATH = os.environ.get("DB_PATH", str(BASE / "data" / "inspecciones.db"))
 SESSION_SECRET = os.environ.get("SESSION_SECRET") or secrets.token_hex(32)
 SIM_SPEED = float(os.environ.get("SIM_SPEED", "1.0"))
+VERSION = "0.4.0"
+# Paquete del modo (b). Vacío = sin modelo (solo análisis exploratorio en la UI).
+MODEB_DIR = os.environ.get("MODEB_DIR", str(BASE / "models" / "pc08-modeb")).strip()
 
 # --------------------------------------------------------------------- usuarios
 # UI_USERS="usuario:clave:rol;..."  roles: operador | calidad | admin
@@ -162,7 +167,7 @@ def public(row: dict) -> dict:
     d = {k: v for k, v in row.items() if k not in ("svg","image_blob","analysis_json")}
     if row.get('analysis_json'):
         d['analysis']=json.loads(row['analysis_json'])
-    if row.get('kind')=='evaluacion':d['confianza']=None
+    if row.get('kind')=='evaluacion' and d.get('analysis',{}).get('method')!='pc08-modeb':d['confianza']=None
     has_image=bool(row['tiene_img']) if 'tiene_img' in row else bool(row.get('svg') or row.get('image_blob'))
     d['tiene_img']=int(has_image)
     if d.get('id') and has_image:d['image_url']='/api/image/'+str(d['id'])
@@ -206,6 +211,7 @@ async def lifespan(_app: FastAPI):
     _app.state.samples=SampleCatalog(os.environ.get('DATASET_DIR',str(BASE/'data'/'dataset')))
     model_dir=os.environ.get('MODEL_DIR','').strip()
     _app.state.models=ModelBundle(model_dir) if model_dir else None
+    _app.state.predictor=Predictor(MODEB_DIR) if MODEB_DIR else None
     task=None
     if os.environ.get('ENABLE_LEGACY_SIMULATOR')=='1':
         seed_history(conn)
@@ -237,14 +243,24 @@ def service_worker():
 
 @app.get('/health')
 def health():
-    return {'status':'ok','dataset_images':len(app.state.samples.items),'trained_model':app.state.models is not None}
+    return {'status':'ok'}
 
 
 def bearer_actor(request):
-    scheme,_,token=request.headers.get('authorization','').partition(' ')
+    """Autenticación del API: HTTP Basic (API_USER:API_TOKEN, `curl -u`) o Bearer API_TOKEN."""
+    scheme,_,value=request.headers.get('authorization','').partition(' ')
     expected=os.environ.get('API_TOKEN','')
-    if scheme.lower()!='bearer' or not expected or not hmac.compare_digest(token.encode(),expected.encode()):
-        raise HTTPException(401,'Token Bearer requerido',headers={'WWW-Authenticate':'Bearer'})
+    user=os.environ.get('API_USER','lupa')
+    ok=False
+    if expected and scheme.lower()=='bearer':
+        ok=hmac.compare_digest(value.strip().encode(),expected.encode())
+    elif expected and scheme.lower()=='basic':
+        try:given_user,_,given=base64.b64decode(value.strip(),validate=True).decode('utf-8').partition(':')
+        except (ValueError,UnicodeDecodeError):given_user,given='',''
+        # Se comparan ambos campos siempre, en tiempo constante.
+        ok=hmac.compare_digest(given_user.encode(),user.encode()) & hmac.compare_digest(given.encode(),expected.encode())
+    if not ok:
+        raise HTTPException(401,'Credenciales requeridas',headers={'WWW-Authenticate':'Basic realm="lupa-pc08", charset="UTF-8"'})
     return {'usuario':'servicio','rol':'servicio'}
 
 
@@ -256,10 +272,66 @@ def api_actor(request):
 @app.get('/info')
 def service_info(request: Request):
     bearer_actor(request)
-    return {'sistema':'Sistema de control de calidad','equipo':os.environ.get('EQUIPO','PC08'),'estacion':'PC08','version':'0.3.0',
-            'timestamp':datetime.now(timezone.utc).isoformat(),'model':app.state.models.registry['run_id'] if app.state.models else 'pc08-exploratorio-0.3','trained_model':app.state.models is not None,
-            'probabilities_calibrated':False,'localization_trained':False,
-            'samples_endpoint':'/api/samples','evaluate_endpoint':'/api/evaluate'}
+    pred=app.state.predictor
+    man=pred.manifest if pred else None
+    return {'equipo':os.environ.get('EQUIPO','Lupa'),'estacion':'PC08 Enderezado','version':VERSION,
+            'modo':'b' if pred else 'a','mode':'b' if pred else 'a',
+            'modelo':{'nombre':'pc08-modeb','version':man['version'],
+                      'superficie':'parches 64x64 + gradient boosting + cabeza de imagen ('+man['surface']['run']+')',
+                      'canto':'medición de perfil: flecha del arco y relieve local ('+man['canto']['method']+')',
+                      'vista':'reconocimiento automático superficie/canto ('+man['view_version']+')',
+                      'datos':{'dataset':man['dataset']['name'],'manifest_sha256':man['dataset']['manifest_sha256'],'sinteticos':True},
+                      'artefactos_sha256':man['artifacts'],
+                      'prueba_bloqueada':{'superficie':man['surface']['test'],'canto':man['canto']['test']},
+                      'confidence':man['confidence']} if pred else None,
+            'endpoints':{'predict':'POST /predict (multipart, campo file; opcional view=S|C)','health':'GET /health'},
+            'timestamp':datetime.now(timezone.utc).isoformat(timespec='seconds')}
+
+
+VIEWS={'S':'superficie','C':'canto','T':'oblicua'}
+
+
+def run_predict(im,view=None):
+    """Imagen PIL ya orientada -> contrato de /predict (incluye inference_ms)."""
+    t0=time.perf_counter()
+    out=app.state.predictor.predict(np.asarray(im),view=view)
+    out['inference_ms']=round((time.perf_counter()-t0)*1000,1)
+    out['model_version']=app.state.predictor.version
+    return out
+
+
+def modeb_analysis(result):
+    """Resultado de /predict en el formato de análisis que guarda y dibuja la UI."""
+    regions=[{'id':'R'+str(i+1),'kind':'defecto','score':d['score'],
+              'bbox_xyxy':[d['bbox'][0],d['bbox'][1],d['bbox'][0]+d['bbox'][2],d['bbox'][1]+d['bbox'][3]]} for i,d in enumerate(result['detections'])]
+    n=len(regions)
+    message=('Defecto detectado en '+str(n)+(' región' if n==1 else ' regiones')+' · vista '+VIEWS[result['view']]) if result['verdict']=='DEFECTO' else 'Sin defecto detectado · vista '+VIEWS[result['view']]
+    return {'method':'pc08-modeb','model_version':result['model_version'],'mode':'b','view':result['view'],
+            'regions':regions,'hypotheses':[],'checks':[],'message':message,'trained_model':True,
+            'probabilities_calibrated':False,'image_size':result['image_size'],'predict':result}
+
+
+@app.post('/predict')
+async def predict(request: Request,file: UploadFile|None=File(None),view: str=Form('')):
+    """Contrato de la Entrega 2: veredicto, confianza, modo y cajas [x, y, w, h] en px de la imagen recibida."""
+    bearer_actor(request)
+    if not app.state.predictor:raise HTTPException(503,'Modelo no configurado (MODEB_DIR).')
+    if file is None:raise HTTPException(422,'Envía la imagen en el campo multipart "file".')
+    view=view.strip().upper() or None
+    if view not in (None,'S','C'):raise HTTPException(422,'view debe ser S (superficie) o C (canto).')
+    raw=await file.read(MAX_BYTES+1)
+    try:im,normalized=await run_in_threadpool(prepare_image,raw)
+    except ValueError as exc:raise HTTPException(422,str(exc)) from exc
+    result=await run_in_threadpool(run_predict,im,view)
+    # Trazabilidad: cada veredicto queda en el historial con la versión de modelo.
+    ev={'ts':datetime.now(timezone.utc).isoformat(timespec='seconds'),'estacion':'PC08',
+        'pieza':'API-'+uuid.uuid4().hex[:10].upper(),'veredicto':result['verdict'],'defecto':None,
+        'confianza':result['confidence'],'vista':VIEWS[result['view']],'medida_mm':None,'fuente':'api','usuario':'servicio',
+        'svg':None,'kind':'evaluacion','sample_id':None,'image_blob':normalized,'image_mime':'image/jpeg',
+        'image_sha256':hashlib.sha256(normalized).hexdigest(),'analysis_json':json.dumps(modeb_analysis(result),ensure_ascii=False)}
+    with closing(db()) as conn:ev['id']=insert(conn,ev)
+    await broadcast(public(ev))
+    return {k:result[k] for k in ('verdict','confidence','mode','detections','image_size','inference_ms')}
 
 
 @app.get('/api/samples')
@@ -296,18 +368,28 @@ async def evaluate_case(request: Request,sample_id: str=Form(''),view: str=Form(
         raw=app.state.samples.read(sample_id);view=sample['view'];source='dataset'
     else:
         raw=await file.read(MAX_BYTES+1);source='archivo'
+    if view not in VIEWS:raise HTTPException(422,'Selecciona una vista válida.')
+    verdict,confidence='REVISAR',0.
     try:
         im,normalized=await run_in_threadpool(prepare_image,raw)
-        analysis=await run_in_threadpool(analyze_image,im,view)
-        analysis=await run_in_threadpool(attach_prediction,analysis,im,view,app.state.models)
+        if app.state.predictor and view in ('S','C'):
+            result=await run_in_threadpool(run_predict,im,view)
+            analysis=modeb_analysis(result);verdict,confidence=result['verdict'],result['confidence']
+        else:
+            analysis=await run_in_threadpool(analyze_image,im,view)
+            analysis=await run_in_threadpool(attach_prediction,analysis,im,view,app.state.models)
     except ValueError as exc:raise HTTPException(422,str(exc)) from exc
     analysis['input_sha256']=hashlib.sha256(raw).hexdigest()
-    if analysis.get('trained_model'):
+    if analysis.get('method')=='pc08-modeb':
+        man=app.state.predictor.manifest
+        held=set(man['surface']['test_groups'])|set(man['canto']['test_groups'])
+        analysis['input_partition']=('test' if sample['split_group'] in held else 'train') if sample_id else 'external'
+    elif analysis.get('trained_model'):
         entry=app.state.models.registry['views'][view]
         analysis['ml']['input_partition']='train' if sample_id in entry['train_ids'] else 'test' if sample_id in entry['test_ids'] else 'external'
     ev={'ts':datetime.now(timezone.utc).isoformat(timespec='seconds'),'estacion':'PC08',
-        'pieza':'CASO-'+uuid.uuid4().hex[:10].upper(),'veredicto':'REVISAR','defecto':None,
-        'confianza':0.,'vista':{'S':'superficie','C':'canto','T':'oblicua'}[view],'medida_mm':None,
+        'pieza':'CASO-'+uuid.uuid4().hex[:10].upper(),'veredicto':verdict,'defecto':None,
+        'confianza':confidence,'vista':VIEWS[view],'medida_mm':None,
         'fuente':source,'usuario':actor['usuario'],'svg':None,'kind':'evaluacion',
         'sample_id':sample_id or None,'image_blob':normalized,'image_mime':'image/jpeg',
         'image_sha256':hashlib.sha256(normalized).hexdigest(),'analysis_json':json.dumps(analysis,ensure_ascii=False)}
@@ -491,9 +573,11 @@ def image(request: Request, iid: int, overlay: bool=False):
     if row['image_blob']:
         if overlay and row['analysis_json']:
             im=Image.open(io.BytesIO(row['image_blob'])).convert('RGB');draw=ImageDraw.Draw(im)
+            lw=max(3,im.width//250)
             for r in json.loads(row['analysis_json']).get('regions',[]):
-                draw.rectangle(r['bbox_xyxy'],outline='#e77732',width=max(2,im.width//500))
-                draw.text((r['bbox_xyxy'][0],max(0,r['bbox_xyxy'][1]-14)),r['id'],fill='#e77732')
+                draw.rectangle(r['bbox_xyxy'],outline='#e5482b',width=lw)
+                tag=r['id']+(' '+format(r['score'],'.2f') if r.get('score') is not None else '')
+                draw.text((r['bbox_xyxy'][0],max(0,r['bbox_xyxy'][1]-6*lw)),tag,fill='#e5482b',font_size=5*lw)
             buf=io.BytesIO();im.save(buf,format='JPEG',quality=93)
             return Response(buf.getvalue(),media_type='image/jpeg',headers={'Cache-Control':'private, no-store'})
         return Response(row['image_blob'],media_type=row['image_mime'],headers={'Cache-Control':'private, no-store'})

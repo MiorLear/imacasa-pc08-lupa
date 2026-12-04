@@ -1,0 +1,72 @@
+{
+ "version": "0.1.0",
+ "mode": "b",
+ "created": "2026-12-04T11:45:22+00:00",
+ "feature_version": "pc08-tiles-0.2",
+ "view_version": "pc08-view-0.1",
+ "sklearn": "1.9.1",
+ "dataset": {
+  "name": "pc08_operativo_v2",
+  "manifest_sha256": "2d3a812b72645088bcb296f7b59a7cd92ac8ab78275413a039e9563285c0a282",
+  "images": 117,
+  "synthetic": true
+ },
+ "artifacts": {
+  "model_S.joblib": "25cdac9b5d1e0d52832213d3050ea027eb803cf03dcc4c1caaa07c1611349911",
+  "model_C.json": "dc25c598b5e269ed05b0de475ded2b547bcb8937fc9173a32c4163d0089cea93",
+  "model_view.joblib": "8517e276250bf44965811a3e417b9110f695c41e2b8dd0ebfe6c5e8a0adcb7cf"
+ },
+ "surface": {
+  "detector": "hgb",
+  "feature_set": "rel_relz",
+  "image_threshold": 0.5,
+  "box_threshold": 0.8,
+  "test_groups": [
+   "sg_s12",
+   "sg_s13"
+  ],
+  "cv": {
+   "sensitivity": 0.8269230769230769,
+   "false_alarm_rate": 0.06666666666666667
+  },
+  "test": {
+   "images": 16,
+   "sensitivity": 0.75,
+   "false_alarm_rate": 0.25,
+   "auroc_image": 0.8541666666666666,
+   "loc_hit_iou10": 0.75,
+   "loc_hit_iou30": 0.6666666666666666,
+   "loc_cover50": 0.75,
+   "box_precision": 0.8333333333333334,
+   "ok_boxes_per_image": 0.25
+  },
+  "run": "pc08-modeb-s-exp3-hgb-rel_relz"
+ },
+ "canto": {
+  "method": "perfil-canto-0.2",
+  "test_groups": [
+   "sg_c10",
+   "sg_c11"
+  ],
+  "train": {
+   "sensitivity": 1.0,
+   "false_alarm_rate": 0.0,
+   "class_match": 0.8125
+  },
+  "test": {
+   "images": 6,
+   "sensitivity": 1.0,
+   "false_alarm_rate": 0.0,
+   "class_match": 1.0,
+   "loc_hit_iou10": 1.0,
+   "loc_hit_iou30": 1.0
+  },
+  "run": "pc08-modeb-c-exp3"
+ },
+ "view": {
+  "images": 114,
+  "families": 23,
+  "lofo_errors": 0
+ },
+ "confidence": "margen respecto al umbral reescalado a 0.5-1.0; no calibrada"
+}

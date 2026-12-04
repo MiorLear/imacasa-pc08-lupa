@@ -15,7 +15,9 @@ def run(base, archives, output):
     original=json.loads((base/'manifest.json').read_text(encoding='utf-8'))
     def add(meta,raw,batch):
         digest=hashlib.sha256(raw).hexdigest()
-        assert digest==meta['sha256'],meta['id']+' hash incorrecto'
+        # Algunos generadores no pueden calcular SHA-256: se acepta null y se registra.
+        if meta.get('sha256'):assert digest==meta['sha256'],meta['id']+' hash incorrecto'
+        else:meta={**meta,'sha256':digest,'sha256_origen':'calculado_al_importar'}
         with Image.open(io.BytesIO(raw)) as im:
             im.verify()
         with Image.open(io.BytesIO(raw)) as im:w,h=im.size
@@ -42,8 +44,8 @@ def run(base, archives, output):
                 assert not p.is_absolute() and '..' not in p.parts and '\\' not in i.filename and ':' not in i.filename
             manifest_name=next(n for n in z.namelist() if n.startswith('manifest_lote') and n.endswith('.json'))
             manifest=json.loads(z.read(manifest_name))
-            ann_name=next(n for n in z.namelist() if n.startswith('anotaciones_propuestas') and n.endswith('.json'))
-            proposed=json.loads(z.read(ann_name))
+            ann_name=next((n for n in z.namelist() if n.startswith('anotaciones_propuestas') and n.endswith('.json')),None)
+            proposed=json.loads(z.read(ann_name)) if ann_name else {'annotations':[]}
             for a in proposed['annotations']:
                 annotations.append({**a,'status':'propuesta_no_ground_truth','source_archive':archive.name})
             for meta in manifest['images']:
@@ -51,7 +53,7 @@ def run(base, archives, output):
                     rejected.append({'archive':archive.name,'metadata':meta});continue
                 add(meta,z.read(meta['archivo']),archive.stem.split('_')[0])
             rawdir=output/'provenance'/archive.stem;rawdir.mkdir(parents=True,exist_ok=True)
-            for name in [manifest_name,ann_name]:(rawdir/name).write_bytes(z.read(name))
+            for name in filter(None,[manifest_name,ann_name]):(rawdir/name).write_bytes(z.read(name))
             (rawdir/'archive_sha256.txt').write_text(hashlib.sha256(archive.read_bytes()).hexdigest(),encoding='utf-8')
     ids={r['id'] for r in records};assert len(ids)==len(records)
     for a in annotations:

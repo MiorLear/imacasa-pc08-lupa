@@ -1,0 +1,6 @@
+{
+ "method": "perfil-canto-0.2",
+ "arc_threshold_px": 8.5,
+ "bump_threshold_px": 8.0,
+ "units": "px en imagen normalizada a 1376 de ancho"
+}

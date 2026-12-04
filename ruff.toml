@@ -1,0 +1,9 @@
+# Lint mínimo y estricto en lo que rompe: errores de sintaxis, nombres no
+# definidos, imports sin usar y comparaciones inválidas. El estilo compacto del
+# prototipo (varias sentencias por línea) se tolera.
+target-version = "py312"
+line-length = 160
+extend-exclude = ["docs", "mock-service"]
+
+[lint]
+select = ["E9", "F63", "F7", "F82", "F401", "F811"]
