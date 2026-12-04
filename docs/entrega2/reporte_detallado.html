@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Entrega 2 Equipo Lupa PC08</title>
+<style>
+  @page { size: A4; margin: 13mm 13mm 15mm 13mm; }
+  :root { --ink:#141a26; --muted:#5b6476; --line:#dbe1ea; --accent:#006fff; --navy:#0b1f44; --purple:#7b4dff; --soft:#eef4ff; --bad:#e0353b; --ok:#1f9d55; --warn:#b06e00; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); font: 9.2pt/1.42 "Segoe UI", Calibri, Arial, sans-serif; }
+  h1 { font-size: 23pt; margin: 0 0 4px; line-height: 1.12; color: var(--navy); }
+  h2 { font-size: 13pt; margin: 14px 0 7px; padding: 5px 10px; color: #fff; background: var(--navy); border-radius: 6px; border-left: 6px solid var(--accent); break-after: avoid; }
+  h3 { font-size: 10.4pt; margin: 10px 0 4px; color: var(--navy); break-after: avoid; }
+  h3::before { content: ""; display: inline-block; width: 8px; height: 8px; background: var(--purple); margin-right: 6px; border-radius: 2px; }
+  p { margin: 4px 0 6px; }
+  ul, ol { margin: 4px 0 6px; padding-left: 18px; } li { margin: 1px 0; }
+  .req { float: right; font-size: 7.8pt; font-weight: 600; color: #fff; background: var(--accent); border-radius: 10px; padding: 1px 8px; margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 8px; font-size: 8.2pt; }
+  th, td { border-bottom: 1px solid var(--line); padding: 3px 5px; vertical-align: top; text-align: left; }
+  th { background: var(--soft); color: var(--navy); font-weight: 700; border-bottom: 2px solid var(--accent); }
+  tr.tot td { background: var(--soft); font-weight: 700; color: var(--navy); }
+  tr { break-inside: avoid; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  figure { margin: 6px 0 10px; break-inside: avoid; }
+  figure img, figure svg { width: 100%; display: block; border: 1px solid var(--line); border-radius: 3px; }
+  figcaption { font-size: 8.1pt; color: var(--muted); margin-top: 3px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .box { background: var(--soft); border-left: 3px solid var(--accent); padding: 6px 9px; margin: 6px 0; break-inside: avoid; }
+  .warnbox { background: #fbf4e8; border-left: 3px solid var(--warn); padding: 6px 9px; margin: 6px 0; break-inside: avoid; }
+  pre, code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 7.8pt; }
+  pre { background: #0f1419; color: #d6dde5; padding: 7px 9px; border-radius: 4px; white-space: pre-wrap; word-break: break-all; margin: 6px 0; break-inside: avoid; }
+  pre .c { color: #7fd1a8; } pre .h { color: #ffd479; }
+  .cover { height: 268mm; display: flex; flex-direction: column; position: relative; overflow: hidden; padding: 6px 4px 0 4px; }
+  .cover::before { content: ""; position: absolute; right: -95px; top: -95px; width: 260px; height: 260px; border-radius: 50%; background: var(--accent); }
+  .cover::after { content: ""; position: absolute; left: 0; bottom: 0; width: 64px; height: 64px; background: var(--purple); }
+  .cover .logo { height: 46px; width: auto; align-self: flex-start; position: relative; }
+  .cover h1 { max-width: 78%; position: relative; }
+  .cover .eyebrow { margin: 34px 0 6px; font-size: 8.6pt; font-weight: 700; letter-spacing: 1.4px; color: var(--accent); }
+  .cover .sub { font-size: 11.5pt; color: var(--muted); margin: 6px 0 16px; }
+  .cover .team { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; padding: 12px 16px; background: var(--soft); border-radius: 8px; margin-bottom: 12px; }
+  .cover .team p { margin: 1px 0; }
+  .cover .team .lab { font-size: 7.8pt; font-weight: 700; letter-spacing: 1px; color: var(--accent); margin-bottom: 3px; }
+  .cover table td, .cover table th { font-size: 8.8pt; padding: 3px 8px; }
+  .cover .foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding-left: 84px; }
+  .cover .foot img { height: 16px; }
+  .pb { break-before: page; }
+  .small { font-size: 8.2pt; color: var(--muted); }
+  .ok { color: var(--ok); font-weight: 700; } .bad { color: var(--bad); font-weight: 700; } .warn { color: var(--warn); font-weight: 700; }
+  .priv-ph { display: flex; align-items: center; justify-content: center; height: 120px; border: 1px dashed var(--line); border-radius: 3px; color: var(--muted); font-size: 8pt; text-align: center; padding: 8px; }
+  .refs p { font-size: 8.1pt; margin: 2px 0; padding-left: 26px; text-indent: -26px; }
+  .flow { font: 8.3pt Consolas, monospace; background: var(--soft); padding: 6px 9px; border-radius: 4px; margin: 6px 0; line-height: 1.6; }
+  .flow b { color: var(--accent); }
+  .tag { display: inline-block; font-size: 7.4pt; font-weight: 700; padding: 0 5px; border-radius: 3px; }
+  .tag.si { background: #e2f2e8; color: var(--ok); } .tag.plan { background: #fbf0dc; color: var(--warn); }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 6px 0 8px; }
+  .kpi { border: 1px solid var(--line); border-radius: 5px; padding: 5px 8px; }
+  .kpi b { display: block; font-size: 13.5pt; color: var(--accent); line-height: 1.15; }
+  .kpi span { font-size: 7.9pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ============================ PORTADA ============================ -->
+<section class="cover">
+  <img class="logo" src="img/marca/key_instituto.png" alt="Key Instituto Kriete de Ingeniería y Ciencias">
+  <p class="eyebrow">INGENIERÍA DE LA INTELIGENCIA ARTIFICIAL · ENTREGA FINAL · RETO IMACASA</p>
+  <h1>Inspección visual asistida por IA en la Estación de Enderezado (PC08)</h1>
+  <p class="sub">Servicio de inferencia, demo del modelo y plan de implementación a 6 meses</p>
+  <div class="team">
+    <div><p class="lab">INTEGRANTES · EQUIPO LUPA (G1)</p>
+      <p>Adriana María Castillo Ramírez</p><p>Juan Pablo Ramírez Cierra</p><p>Marco Vinicio Rosales Mayora</p><p>Miguel Ledezma</p></div>
+    <div><p class="lab">ESTACIÓN Y ALCANCE</p>
+      <p>PC08 Enderezado · IMACASA</p><p><b>Modo (b): detección y localización</b></p>
+      <p class="lab" style="margin-top:8px">FECHA</p><p>Diciembre de 2026</p></div>
+  </div>
+  <table>
+    <tr><th style="width:24%">Repositorio</th><td><code>https://github.com/MiorLear/imacasa-pc08-lupa</code> (servicio, Dockerfile, CI, instrucciones)</td></tr>
+    <tr><th>URL del túnel</th><td><code>https://hippo-neat-yearly.ngrok-free.app</code></td></tr>
+    <tr><th>Credenciales (HTTP Basic)</th><td>usuario <code>lupa</code> · contraseña <code>{{TOKEN}}</code> · también se acepta <code>Authorization: Bearer {{TOKEN}}</code></td></tr>
+    <tr><th>Prueba en vivo</th><td style="font-size:8.3pt">
+      <code>curl -i https://hippo-neat-yearly.ngrok-free.app/health</code> → 200<br>
+      <code>curl -i https://hippo-neat-yearly.ngrok-free.app/info</code> → 401<br>
+      <code>curl -i -u lupa:{{TOKEN}} https://hippo-neat-yearly.ngrok-free.app/info</code> → 200 + JSON<br>
+      <code>curl -i -u lupa:{{TOKEN}} -F "file=@samples/superficie_golpe.jpg" https://hippo-neat-yearly.ngrok-free.app/predict</code> → 200 + veredicto<br>
+      Imágenes de prueba en <code>samples/</code> del repositorio (OK, con defecto y dos fallas conocidas).</td></tr>
+    <tr><th>Interfaz</th><td>La misma URL sirve el panel web en <code>/login</code> (estación en vivo, historial, validación de calidad).</td></tr>
+  </table>
+  <h3 style="margin-top:14px">Resumen</h3>
+  <p>El servicio mock del Checkpoint 1 es ahora un <b>servicio de inferencia</b> en Docker: <code>POST /predict</code> recibe la foto de un machete y responde el veredicto <b>OK/DEFECTO</b> con las <b>cajas</b> de las regiones defectuosas (modo b), con HTTP Basic, publicado por un túnel de dominio fijo. Reconoce solo si la foto es de <b>superficie</b> (golpes, huellas, poros, ondulado, mal pulido, quemada) o de <b>canto</b> (enconchado, ampolla). La superficie se resuelve con un clasificador de parches y una cabeza de imagen; el canto, con medición del perfil.</p>
+  <p>En una prueba bloqueada por familia (imágenes sintéticas nunca vistas), la superficie detecta 9 de 12 defectos con 1 falsa alarma en 4 piezas buenas, y el canto 4 de 4 sin falsas alarmas, con la clase correcta. Mostramos dos fallas y su causa. Las cifras ilustran el mecanismo: el dataset es sintético y pequeño (117 imágenes).</p>
+  <p>Del lado de MLOps hay <b>CI real</b> (lint, pruebas del contrato, build y prueba de humo del contenedor), <b>paquete de modelo versionado</b> con huellas de datos y artefactos, y <b>trazabilidad por veredicto</b>. DVC, MLflow y el despliegue sin caída quedan como plan, junto con la política de reentrenamiento (sección 6). El plan a 6 meses lleva el sistema de una cuna piloto a la estación completa y conecta PC10 y PC12 al mismo servicio.</p>
+  <div style="flex:1"></div>
+  <div class="foot">
+    <p class="small" style="margin:0">Las cifras de producción (15 000 piezas/día, 5 % con algún problema, 6–8 puestos) son verbales: se comunicaron en la visita y se consolidaron entre los grupos asignados a PC08; están pendientes de confirmar por escrito. Las fotos de la visita también se compartieron entre esos grupos; solo usamos recortes sin personas.</p>
+    <img src="img/marca/do_generation.png" alt="The Do Generation">
+  </div>
+</section>
+
+<!-- ============================ 1. CONTEXTO Y ALCANCE ============================ -->
+<h2 class="pb">1. Contexto y alcance del detector <span class="req">Demo · 15 pts</span></h2>
+<h3>1.1 La estación</h3>
+<p>En Enderezado la hoja llega sin cacha y el operario corrige su forma con tornillo de banco y mazo. Hoy la calidad se decide sobre una <b>mesa de granito</b>: se apoya la hoja, se mira la rendija de luz por debajo, se mira a lo largo y se mide con galga o calibrador si hay duda (Fig. 1). Los ocho puntos a evaluar de PC08 se dividen en dos familias (análisis completo en el Checkpoint 1, §1.1):</p>
+<div class="grid2" style="grid-template-columns:1.25fr 1fr;align-items:start">
+<table style="margin-top:0">
+  <tr><th style="width:28%">Familia</th><th>Puntos</th><th style="width:30%">Vista que los muestra</th></tr>
+  <tr><td><b>Superficie</b></td><td>Golpes, huellas, poros, mal pulido, hoja quemada, hoja ampollada (relieve)</td><td>Superior: luz difusa y rasante</td></tr>
+  <tr><td><b>Forma</b></td><td>Torcido, ondulado del lomo, enconchado</td><td>Perfil y canto a contraluz, calibrados</td></tr>
+</table>
+<div data-private><figure style="margin-top:0"><img src="../reporte/img/visita_rendija.jpg" alt="" style="height:118px;object-fit:cover"><figcaption>Fig. 1. Hoja sobre la placa de granito, a ras de mesa: la rendija de luz delata el arco que hoy se juzga a ojo. Foto de la visita (compartida entre los grupos de PC08).</figcaption></figure></div>
+</div>
+
+<h3>1.2 Alcance declarado: modo (b), detección y localización</h3>
+<p>El servicio responde el veredicto y <b>una caja por región defectuosa</b>, sin nombrar el defecto. Lo elegimos por lo que IMACASA necesita y por lo que nuestros datos sustentan:</p>
+<ul>
+  <li><b>Por qué no (a).</b> En PC08 un DEFECTO no se desecha: se corrige con placa y mazo. La caja le dice al operario <i>dónde</i> trabajar y al inspector <i>dónde</i> mirar; un veredicto sin ubicación obliga a revisar toda la hoja. Además, (b) nos deja medir si el modelo acierta por la razón correcta (localización), no solo el veredicto.</li>
+  <li><b>Por qué no (c) todavía.</b> Tenemos 117 imágenes sintéticas, unas 2 por clase en la prueba. Una cabeza de clase sobre los parches acierta 0,75 de las regiones de prueba y el canto acierta 6 de 6 (arco → enconchado, bulto → ampolla), pero con tan pocos casos no podemos <i>sustentar</i> la clase. La rúbrica premia (c) solo si se sostiene; preferimos declarar (b) y mostrar (c) como siguiente paso medible (sección 4.6).</li>
+  <li><b>Fuera de alcance del demo.</b> Torcido (necesita vista axial calibrada: solo hay 3 imágenes) y la cara B de la pieza. Ambos están en el plan de captura.</li>
+</ul>
+
+<!-- ============================ 2. ARQUITECTURA ============================ -->
+<h2>2. Arquitectura e integración de las tres estaciones <span class="req">3 estaciones · 5 pts</span></h2>
+<figure>
+<svg viewBox="0 0 980 300" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0f6e8c"/></marker>
+        <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9aa6b2"/></marker></defs>
+  <rect width="980" height="300" fill="#fff"/>
+  <!-- estaciones -->
+  <text x="14" y="18" font-weight="700" fill="#0f6e8c">ESTACIONES (edge, junto a cada puesto)</text>
+  <rect x="10" y="28" width="300" height="118" rx="8" fill="#eef3f6" stroke="#0f6e8c" stroke-width="1.6"/>
+  <text x="22" y="47" font-weight="700">PC08 Enderezado (este proyecto)</text>
+  <text x="22" y="64">Cuna: cámaras superior, perfil y canto</text>
+  <text x="22" y="79">→ contenedor de inferencia: <tspan font-weight="700">POST /predict</tspan></text>
+  <text x="22" y="94">→ semáforo local OK / DEFECTO / REVISAR</text>
+  <text x="22" y="109" fill="#5b6470">cola local si cae la red (store &amp; forward)</text>
+  <text x="22" y="124" fill="#5b6470">la línea nunca espera al servidor</text>
+  <text x="22" y="139" fill="#5b6470">modelo: paquete versionado (manifest + sha256)</text>
+  <rect x="10" y="156" width="145" height="62" rx="8" fill="#fff" stroke="#9aa6b2"/>
+  <text x="20" y="175" font-weight="700">PC10 Montaje</text><text x="20" y="191">mismo contrato</text><text x="20" y="206" fill="#5b6470">otro paquete de modelo</text>
+  <rect x="165" y="156" width="145" height="62" rx="8" fill="#fff" stroke="#9aa6b2"/>
+  <text x="175" y="175" font-weight="700">PC12 Inyectado</text><text x="175" y="191">mismo contrato</text><text x="175" y="206" fill="#5b6470">otro paquete de modelo</text>
+  <!-- servidor -->
+  <text x="364" y="18" font-weight="700" fill="#5b6470">SERVIDOR DE PLANTA (LAN, Docker)</text>
+  <rect x="356" y="28" width="350" height="250" rx="8" fill="#f7f9fb" stroke="#9aa6b2" stroke-dasharray="4 3"/>
+  <rect x="370" y="42" width="160" height="78" rx="6" fill="#fff" stroke="#0f6e8c" stroke-width="1.6"/>
+  <text x="380" y="60" font-weight="700">API de inspecciones</text><text x="380" y="76">registro por pieza:</text><text x="380" y="90">estación · veredicto · cajas</text><text x="380" y="104">versión de modelo · sha256</text>
+  <rect x="370" y="132" width="160" height="56" rx="6" fill="#fff" stroke="#9aa6b2"/>
+  <text x="380" y="150" font-weight="700">PostgreSQL</text><text x="380" y="166">casos, confirmaciones QA,</text><text x="380" y="180">usuarios, auditoría</text>
+  <rect x="370" y="200" width="160" height="66" rx="6" fill="#fff" stroke="#9aa6b2"/>
+  <text x="380" y="218" font-weight="700">Almacenamiento S3</text><text x="380" y="234">100 % DEFECTO/REVISAR</text><text x="380" y="248">1 % de OK (deriva)</text><text x="380" y="262" fill="#5b6470">versionado con DVC</text>
+  <rect x="546" y="42" width="148" height="100" rx="6" fill="#fff" stroke="#0f6e8c" stroke-width="1.6"/>
+  <text x="556" y="60" font-weight="700">Panel web (SSE)</text><text x="556" y="76">estación en vivo</text><text x="556" y="90">historial y CSV</text><text x="556" y="104">validación de calidad</text><text x="556" y="120" fill="#5b6470">monitor, PC, celular</text><text x="556" y="134" fill="#5b6470">roles: operador / calidad</text>
+  <rect x="546" y="156" width="148" height="110" rx="6" fill="#fff" stroke="#9aa6b2"/>
+  <text x="556" y="174" font-weight="700">Monitoreo</text><text x="556" y="190">tasa de defecto por</text><text x="556" y="204">puesto y turno · % REVISAR</text><text x="556" y="218">% corregido por QA</text><text x="556" y="232">deriva de scores (PSI)</text><text x="556" y="246">latencia p50/p95</text>
+  <!-- nube / MLOps -->
+  <text x="750" y="18" font-weight="700" fill="#5b6470">MLOps (fuera del ciclo)</text>
+  <rect x="742" y="28" width="230" height="250" rx="8" fill="#fff" stroke="#9aa6b2" stroke-dasharray="4 3"/>
+  <rect x="756" y="42" width="202" height="62" rx="6" fill="#fff" stroke="#9aa6b2"/>
+  <text x="766" y="60" font-weight="700">GitHub Actions</text><text x="766" y="76">lint · pruebas de contrato ·</text><text x="766" y="90">build + prueba de humo</text>
+  <rect x="756" y="116" width="202" height="62" rx="6" fill="#fff" stroke="#9aa6b2"/>
+  <text x="766" y="134" font-weight="700">Reentrenamiento (GPU)</text><text x="766" y="150">datos confirmados por QA</text><text x="766" y="164">partición por pieza física</text>
+  <rect x="756" y="190" width="202" height="76" rx="6" fill="#fff" stroke="#9aa6b2"/>
+  <text x="766" y="208" font-weight="700">Registro de modelos</text><text x="766" y="224">champion / challenger</text><text x="766" y="238">compuerta en prueba fija</text><text x="766" y="252">rollback por etiqueta</text>
+  <!-- flechas -->
+  <line x1="310" y1="80" x2="368" y2="80" stroke="#0f6e8c" stroke-width="1.6" marker-end="url(#a)"/>
+  <text x="314" y="72" font-size="9" fill="#0f6e8c">JSON + JPEG</text>
+  <line x1="236" y1="156" x2="368" y2="100" stroke="#9aa6b2" stroke-width="1.3" marker-end="url(#g)"/>
+  <line x1="82" y1="156" x2="368" y2="110" stroke="#9aa6b2" stroke-width="1.3" marker-end="url(#g)"/>
+  <line x1="450" y1="120" x2="450" y2="130" stroke="#0f6e8c" stroke-width="1.6" marker-end="url(#a)"/>
+  <path d="M370,110 C350,150 350,215 368,232" stroke="#0f6e8c" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <line x1="530" y1="80" x2="544" y2="80" stroke="#0f6e8c" stroke-width="1.6" marker-end="url(#a)"/>
+  <line x1="530" y1="232" x2="754" y2="150" stroke="#9aa6b2" stroke-width="1.3" marker-end="url(#g)"/>
+  <line x1="857" y1="178" x2="857" y2="188" stroke="#9aa6b2" stroke-width="1.3" marker-end="url(#g)"/>
+  <path d="M756,262 C600,300 240,300 160,148" stroke="#9aa6b2" stroke-width="1.3" fill="none" stroke-dasharray="5 3" marker-end="url(#g)"/>
+  <text x="430" y="294" font-size="9.5" fill="#5b6470">despliegue del modelo aprobado a cada estación (azul/verde)</text>
+</svg>
+<figcaption>Fig. 2. Flujo completo. Línea continua: datos de cada pieza. Línea punteada: ciclo de mejora del modelo. Cada estación corre su propio contenedor de inferencia con el mismo contrato; el servidor de planta es común.</figcaption>
+</figure>
+<ul>
+  <li><b>Un contrato, tres estaciones.</b> PC08, PC10 y PC12 exponen el mismo <code>POST /predict</code> (sección 3) y envían al servidor el mismo registro: estación, pieza, veredicto, cajas, versión de modelo y huella de la imagen. Cambia el paquete de modelo de cada estación, no el código ni el panel. El catálogo de defectos lleva estación de origen: "desface de cacha" es un código que aparece en PC10 y PC12 y se compara entre ambas.</li>
+  <li><b>Qué corre dónde.</b> La inferencia corre <b>en el edge</b> de cada estación: una pieza son varias capturas de 5–12 MP y enviarlas a la nube por pieza ataría la línea a internet. El servidor de planta guarda, muestra y monitorea; la nube (o una estación con GPU) solo entrena.</li>
+  <li><b>Si cae la red.</b> El edge da el veredicto igual (semáforo local) y encola los registros para reenviarlos; si cae el edge, la pieza queda "sin inspeccionar" y la línea sigue.</li>
+  <li><b>Hoy en el demo</b> el servicio de PC08 y el panel son un mismo contenedor (SQLite, sin edge separado). PC10 y PC12 aparecen en el panel como estaciones reservadas.</li>
+</ul>
+
+<!-- ============================ 3. SERVICIO ============================ -->
+<h2>3. Servicio de inferencia en Docker <span class="req">Servicio · 20 pts</span></h2>
+<h3>3.1 Endpoints y contrato</h3>
+<table>
+  <tr><th style="width:17%">Endpoint</th><th style="width:12%">Auth</th><th>Respuesta</th></tr>
+  <tr><td><code>GET /health</code></td><td>no</td><td><code>200 {"status":"ok"}</code>. Lo usan el <i>healthcheck</i> de Docker y la CI.</td></tr>
+  <tr><td><code>GET /info</code></td><td>sí</td><td>Equipo, estación, versión del servicio, <b>modo b</b>, modelo (versión, sha256 de cada artefacto y del manifiesto del dataset, métricas de la prueba bloqueada) y <i>timestamp</i>. Sin credenciales: <code>401</code> con <code>WWW-Authenticate: Basic</code>.</td></tr>
+  <tr><td><code>POST /predict</code></td><td>sí</td><td>Multipart, campo <code>file</code> (JPG, PNG o WebP ≤ 15 MB). Campo opcional <code>view=S|C</code> para forzar la vista. Devuelve el contrato de la entrega; <code>422</code> si el archivo no es imagen.</td></tr>
+</table>
+<div class="grid2">
+<pre><span class="c"># Respuesta real de /predict (samples/superficie_golpe.jpg)</span>
+{"verdict": "DEFECTO",
+ "confidence": 0.7501,
+ "mode": "b",
+ "detections": [
+   {"bbox": [608, 288, 160, 128], "score": 0.9703},
+   {"bbox": [960, 288, 128, 96],  "score": 0.9568}],
+ "image_size": [1376, 768],
+ "inference_ms": 266.7}</pre>
+<div>
+<ul style="margin-top:4px">
+  <li><code>bbox</code> = <code>[x, y, w, h]</code> en píxeles de <b>la imagen recibida</b>, con la orientación EXIF aplicada. Una prueba de contrato envía la misma imagen al doble de tamaño y verifica que las cajas escalen.</li>
+  <li><code>confidence</code> = margen respecto al umbral de decisión, reescalado de 0,5 (en el umbral) a 1,0. <b>No es una probabilidad calibrada</b>: con 22 imágenes de prueba no hay con qué calibrar. Lo dice también <code>/info</code>.</li>
+  <li><code>score</code> por caja: puntuación máxima de los parches de la región (superficie) o razón medida/umbral (canto).</li>
+  <li>Sin <code>label</code>: es modo (b).</li>
+</ul>
+</div>
+</div>
+
+<h3>3.2 Autenticación</h3>
+<p>La prueba del curso usa <code>curl -u</code>, así que <code>/info</code> y <code>/predict</code> aceptan <b>HTTP Basic</b> (<code>API_USER:API_TOKEN</code>). Conservamos el <b>Bearer</b> del Checkpoint 1 porque en planta quien llama es una máquina: un token por estación se revoca sin tocar cuentas de personas. Ambas comparaciones son en tiempo constante (<code>hmac.compare_digest</code>, usuario y contraseña siempre), el 401 lleva <code>WWW-Authenticate</code> y el token vive en <code>.env</code>: no está en el código, en la imagen ni en el repositorio público. El túnel aporta HTTPS.</p>
+
+<h3>3.3 Docker y túnel</h3>
+<div class="grid2">
+<pre><span class="c"># ui/Dockerfile (python:3.12-slim)</span>
+WORKDIR /app
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .            <span class="c"># incluye ui/models/pc08-modeb</span>
+RUN useradd --uid 10001 lupa &amp;&amp; chown lupa /app/data
+USER lupa
+CMD ["uvicorn","app:app","--host","0.0.0.0","--port","8080"]
+
+<span class="c"># docker-compose.yml (un solo servicio)</span>
+ports: ["127.0.0.1:8000:8080", "127.0.0.1:8080:8080"]
+healthcheck: urlopen('http://127.0.0.1:8080/health')</pre>
+<pre><span class="h">$</span> cp .env.example .env    <span class="c"># API_TOKEN, UI_USERS, SESSION_SECRET</span>
+<span class="h">$</span> docker compose up -d --build
+<span class="h">$</span> ngrok http 8000 --url=https://hippo-neat-yearly.ngrok-free.app
+
+<span class="h">$</span> docker compose ps
+imacasa-pc08-lupa-ui-1  lupa-pc08:0.4.0  Up (healthy)
+  127.0.0.1:8000-&gt;8080  127.0.0.1:8080-&gt;8080</pre>
+</div>
+<p>El modelo viaja <b>dentro de la imagen</b>: una imagen etiquetada es una pareja fija de código y modelo, que es lo que se despliega y se revierte (sección 6.1). Los puertos se publican solo en <code>127.0.0.1</code>: a internet llega únicamente lo que pasa por el túnel. Usamos ngrok con <b>dominio estático</b> porque la URL va en la portada y el docente la prueba de forma automatizada. Respuestas reales del contenedor (se omiten <code>date</code>, <code>server</code> y <code>content-length</code>):</p>
+<pre id="curl"></pre>
+
+<h3>3.4 Interfaz para IMACASA</h3>
+<p>La misma URL sirve el panel web (login con roles, estación en vivo, historial filtrable con CSV, validación de calidad). Cada llamada a <code>/predict</code>, venga del <code>curl</code> del docente o de una cuna, aparece en el panel con su imagen, sus cajas y la versión del modelo (Fig. 3). El rol <i>calidad</i> confirma o corrige el veredicto: esa confirmación es la etiqueta que alimenta el reentrenamiento (sección 6.3).</p>
+<figure><img src="img/panel_defecto.jpg" alt="" style="width:78%;margin:0 auto"><figcaption style="text-align:center">Fig. 3. Panel: el caso de la Fig. 5b recibido por <code>/predict</code>, con veredicto, confianza sin calibrar, zonas marcadas, versión de modelo y botón de validación para calidad.</figcaption></figure>
+
+<!-- ============================ 4. PIPELINE Y DEMO ============================ -->
+<h2 class="pb">4. Pipeline de inferencia y demo del modelo <span class="req">Demo · 15 pts</span></h2>
+<div class="flow"><b>Preproceso</b> → validar archivo, aplicar EXIF, ancho a 1376 px → <b>Vista</b> S o C (clasificador global)<br>
+S: <b>hoja</b> segmentada sin espiga → <b>parches</b> 64×64 (paso 32) → 49 descriptores → <b>gradient boosting</b> por parche → <b>cabeza de imagen</b> → veredicto; regiones ≥ 0,8 → cajas<br>
+C: <b>perfil</b> del borde superior → flecha del arco + relieve local → <b>umbrales</b> → veredicto; tramo del arco o del bulto → caja<br>
+<b>Postproceso</b> → cajas a píxeles originales [x, y, w, h] → confidence = margen al umbral → JSON + registro en historial</div>
+
+<h3>4.1 Datos</h3>
+<p>No hay fotos de piezas de IMACASA con luz controlada (las de la visita no sirven como dataset: CP1 §1). Construimos un dataset <b>sintético</b> con Gemini en cuatro lotes, a partir de referencias y de un prompt con definiciones de cada defecto, controles OK y "OK difícil" (reflejos, variación de tono). Resultado: <b>117 imágenes</b> (83 de superficie, 31 de canto, 3 axiales) en <b>23 familias</b>. Una familia es una misma hoja con sus variantes: OK, OK difícil y cada defecto. Gemini propone una caja por defecto; la usamos como <b>referencia, no como verdad medida</b>.</p>
+<p><b>Partición por familia, bloqueada antes de entrenar.</b> Prueba de superficie: familias <code>s12</code> y <code>s13</code> (16 imágenes: 12 con defecto, 4 OK). Prueba de canto: <code>c10</code> y <code>c11</code> (6 imágenes). Todo umbral y toda selección de modelo se decide con validación cruzada <i>dejando una familia fuera</i> sobre el resto. La variante de una hoja nunca está a la vez en entrenamiento y en prueba: es la versión sintética de "dividir por pieza física".</p>
+
+<h3>4.2 Superficie: parches, gradient boosting y cabeza de imagen</h3>
+<ul>
+  <li><b>Segmentación de la hoja</b> sin etiquetas: fondo estimado con una mediana grande en Lab, diferencia + bordes, cierre morfológico, relleno por columna y una recta robusta para recuperar el lomo cuando se confunde con el fondo. Se corta el 17 % final (espiga). Verificada visualmente en las 83 imágenes S.</li>
+  <li><b>Parches de 64×64 px</b> (paso 32) dentro de la hoja erosionada 6 px, sin los últimos 40 px del cuerpo: el contorno, la punta y el hombro responden a todo filtro sin ser defecto.</li>
+  <li><b>24 estadísticas por parche</b> sobre mapas de filtros: Lab y croma (quemada), black-hat 7/15/31 y top-hat (poros, golpes), paso alto y gradiente (huellas), coherencia y orientación del tensor de estructura (el pulido normal es horizontal; una huella o un mal pulido lo rompen), laplaciano.</li>
+  <li><b>Relativas a la propia hoja.</b> Cada estadística entra restada de la mediana de la hoja y como z-score robusto (MAD), más la altura relativa del parche: 49 descriptores. Así el modelo no depende del tono del acero (la familia <code>s13</code>, más oscura, hacía fallar a la versión absoluta).</li>
+  <li><b>Clasificador de parches:</b> <i>HistGradientBoosting</i>. Etiqueta positiva si el parche se solapa ≥ 25 % con la caja de referencia; los solapes ambiguos se ignoran.</li>
+  <li><b>Cabeza de imagen:</b> regresión logística sobre la distribución de puntuaciones de la hoja (máximo, media top-3 y top-5, fracción ≥ 0,5 y ≥ 0,8, número ≥ 0,9, tamaño de la mayor región). Se entrena con puntuaciones <b>fuera de pliegue</b> (anidado por familia) para no filtrar etiquetas. Umbral por Youden en validación cruzada: 0,50.</li>
+</ul>
+<table>
+  <tr><th>Iteración (superficie)</th><th>Qué cambió</th><th class="n">Sens. CV</th><th class="n">FA CV</th><th class="n">Sens. prueba</th><th class="n">FA prueba</th><th class="n">AUROC prueba</th></tr>
+  <tr><td>1 · descriptores absolutos</td><td>veredicto = "algún parche caliente"</td><td class="n">0,81</td><td class="n">0,20</td><td class="n">1,00</td><td class="n bad">1,00</td><td class="n">0,81</td></tr>
+  <tr><td>2 · relativos a la hoja</td><td>+ máscara erosionada, sin hombro</td><td class="n">0,75</td><td class="n">0,13</td><td class="n">0,67</td><td class="n">0,50</td><td class="n">0,73</td></tr>
+  <tr><td><b>3 · cabeza de imagen</b> (elegida)</td><td>+ logística sobre la distribución de parches</td><td class="n">0,83</td><td class="n">0,07</td><td class="n"><b>0,75</b></td><td class="n"><b>0,25</b></td><td class="n"><b>0,85</b></td></tr>
+  <tr><td>3 · variante RF</td><td>random forest en lugar de boosting</td><td class="n">0,87</td><td class="n">0,20</td><td class="n">0,75</td><td class="n">0,50</td><td class="n">0,81</td></tr>
+</table>
+<p class="small">CV: validación cruzada dejando una familia fuera (67 imágenes de entrenamiento). Prueba: 16 imágenes de <code>s12</code>/<code>s13</code>. La variante final se eligió por CV (Youden 0,76 frente a 0,67 de RF), no por prueba. Honestidad: las iteraciones 2 y 3 se diseñaron después de ver que la 1 marcaba como defecto todas las piezas OK de prueba, así que la prueba ya no es del todo "virgen"; por eso la reportamos como ilustración, no como estimación de desempeño.</p>
+
+<h3>4.3 Canto: medición del perfil (sin red)</h3>
+<p>Enconchado y ampolla son <b>forma</b>, no textura: se miden. Se localiza la línea oscura de la hoja vista de canto, se estima el fondo por columna y se obtiene el borde superior. Sobre el cuerpo (sin espiga):</p>
+<ul>
+  <li><b>Arco (enconchado):</b> flecha de una parábola ajustada al borde suavizado entre el 15 % y el 80 % de la longitud. Un afinamiento uniforme hacia la punta no tiene curvatura; un arco sí. Esta medida reemplazó a una primera versión (subida respecto a una recta) que confundía la caída natural de la punta con un arco: sensibilidad de prueba 0,5 → 1,0.</li>
+  <li><b>Relieve local (ampolla):</b> diferencia entre el borde y su versión suavizada a gran escala.</li>
+  <li><b>Umbrales</b> elegidos en entrenamiento (Youden, desempate por clase correcta): arco 8,5 px, relieve 8,0 px. En píxeles de la imagen normalizada: sin calibración no son milímetros (sección 5).</li>
+</ul>
+
+<h3>4.4 Resultados en la prueba bloqueada</h3>
+<div class="kpis">
+  <div class="kpi"><b>9 / 12</b><span>defectos de superficie detectados (sens. 0,75)</span></div>
+  <div class="kpi"><b>1 / 4</b><span>falsas alarmas en superficie OK</span></div>
+  <div class="kpi"><b>4 / 4 · 0 / 2</b><span>canto: defectos detectados · falsas alarmas</span></div>
+  <div class="kpi"><b>0,05–0,5 s</b><span>inferencia por imagen en CPU (canto · superficie)</span></div>
+</div>
+<table>
+  <tr><th>Vista</th><th class="n">Imágenes</th><th class="n">Sensibilidad</th><th class="n">Falsas alarmas</th><th class="n">AUROC imagen</th><th class="n">Localiza (IoU ≥ 0,1)</th><th class="n">IoU ≥ 0,3</th><th class="n">Cubre ≥ 50 %</th><th class="n">Cajas correctas</th></tr>
+  <tr><td>Superficie</td><td class="n">16</td><td class="n">0,75</td><td class="n">0,25</td><td class="n">0,85</td><td class="n">0,75</td><td class="n">0,67</td><td class="n">0,75</td><td class="n">0,83</td></tr>
+  <tr><td>Canto</td><td class="n">6</td><td class="n">1,00</td><td class="n">0,00</td><td class="n">—</td><td class="n">1,00</td><td class="n">1,00</td><td class="n">—</td><td class="n">1,00</td></tr>
+</table>
+<p class="small">Por clase en superficie (2 casos cada una): poros, mal pulido y quemada se localizan 2 de 2; golpe, huella y ondulado 1 de 2. Con 2 casos por clase no se puede afirmar nada por defecto: la regla de tres exige 30 (sección 7). Reconocimiento de vista: 0 errores en 114 imágenes con validación por familia.</p>
+
+<h3>4.5 Ejemplos reales del servicio</h3>
+<p>Respuestas de <code>/predict</code> sobre imágenes de las familias de prueba (en <code>samples/</code>). Rojo: cajas del modelo. Verde: caja de referencia de Gemini.</p>
+<div class="grid2">
+  <figure><img src="img/superficie_ok.jpg" alt=""><figcaption><b>Fig. 5a. Caso OK.</b> <code>{"verdict":"OK","confidence":0.6157,"mode":"b","detections":[],"image_size":[1376,768]}</code>. Ningún parche supera lo normal para esta hoja.</figcaption></figure>
+  <figure><img src="img/superficie_golpe.jpg" alt=""><figcaption><b>Fig. 5b. Caso con defecto.</b> <code>DEFECTO</code>, confianza 0,75: la caja principal (score 0,97) cubre el golpe. La segunda, en el hombro, es una falsa caja: el borde del hombro sigue pareciendo relieve.</figcaption></figure>
+  <figure><img src="img/canto_enconchado.jpg" alt=""><figcaption><b>Fig. 5c. Canto con enconchado.</b> <code>DEFECTO</code>, confianza 0,79, caja <code>[95, 359, 920, 68]</code> sobre el tramo del arco (IoU 0,75 con la referencia).</figcaption></figure>
+  <figure><img src="img/canto_ampollada.jpg" alt=""><figcaption><b>Fig. 5d. Canto con ampolla.</b> <code>DEFECTO</code>, confianza 0,69. La caja marca el bulto pero es más angosta que la de referencia (IoU 0,31).</figcaption></figure>
+</div>
+<div class="warnbox"><b>Dónde falla y por qué.</b>
+<div class="grid2" style="margin-top:4px">
+  <figure style="margin:0"><img src="img/falla_superficie_golpe_no_detectado.jpg" alt=""><figcaption><b>Fig. 5e. Falso negativo.</b> <code>OK</code> con confianza 0,59 (cerca del umbral). El golpe (verde) es tenue, en una hoja <b>oscura</b> y a pocos píxeles del hombro, la zona que excluimos para no marcar el contorno. Con luz rasante real el golpe proyectaría sombra; en una foto difusa casi desaparece.</figcaption></figure>
+  <figure style="margin:0"><img src="img/falla_superficie_reflejo_ok.jpg" alt=""><figcaption><b>Fig. 5f. Falsa alarma.</b> Pieza "OK difícil": un <b>reflejo</b> cambia el brillo y la dirección aparente del pulido y el modelo lo toma por huella o mal pulido (confianza 0,60). Es el problema que la cabina resuelve: luz controlada y exposición fija (CP1 §1.3).</figcaption></figure>
+</div>
+<p style="margin:4px 0 0">Otras limitaciones que conocemos: (1) los lotes de Gemini guardan las fotos OK base con más peso JPEG que sus variantes, lo que podría ser un atajo de compresión; las piezas "OK difícil" funcionan como control y el modelo no las acepta todas, así que no domina, pero no lo descartamos; (2) Gemini dibuja el ondulado como una línea cerca del lomo, no como deformación real del contorno; (3) las cajas de referencia son propuestas de Gemini, no medición.</p></div>
+
+<h3>4.6 Del demo a producción</h3>
+<p>El demo usa descriptores hechos a mano y un clasificador supervisado porque solo tenemos imágenes sintéticas con defecto. En planta la ruta cambia en este orden (CP1 §2), cada paso con su compuerta (sección 6.3):</p>
+<ol>
+  <li><b>Anomalías con piezas buenas</b> (EfficientAD-S, PatchCore como comparador). IMACASA produce miles de piezas OK al día; con ≈ 300 imágenes por luz y familia el sistema arranca sin esperar defectos raros. Su mapa de anomalía reemplaza a nuestros parches.</li>
+  <li><b>Clasificador de recortes</b> (EfficientNet-B0) sobre las zonas anómalas, con las etiquetas que calidad confirma en el panel. Aquí se habilita el <b>modo (c)</b>: el contrato ya admite <code>label</code>.</li>
+  <li><b>Medición geométrica calibrada</b> para enconchado, ondulado y torcido: el mismo método del canto, en milímetros con la placa ChArUco.</li>
+  <li><b>Segmentación supervisada</b> (YOLO-seg) cuando el historial acumule ≈ 1 500 ejemplos por clase.</li>
+</ol>
+
+<!-- ============================ 5. PLANTA ============================ -->
+<h2 class="pb">5. Esquema de implementación en planta <span class="req">Esquema · 10 pts</span></h2>
+<p>Elegimos una <b>cabina fija por puesto</b> ("cuna de inspección") a la salida de cada puesto de Enderezado. No elegimos banda transportadora: hoy las piezas viajan en montones y carrito, y un punto único exigiría 1,4–2,4 s por pieza con mecánica que no existe (CP1 §3.1). Tampoco una app de celular: sin luz controlada, el reflejo de la Fig. 5f sería la regla.</p>
+<figure>
+<svg viewBox="0 0 980 330" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+  <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6470"/></marker></defs>
+  <rect width="980" height="330" fill="#fff"/>
+  <text x="14" y="20" font-weight="700" fill="#0f6e8c">VISTA LATERAL (corte)</text>
+  <rect x="40" y="40" width="470" height="250" fill="none" stroke="#9aa6b2" stroke-width="2"/>
+  <text x="46" y="56" fill="#5b6470">cabina (bloquea la luz del techo)</text>
+  <rect x="245" y="44" width="60" height="26" rx="3" fill="#16191d"/><rect x="262" y="70" width="26" height="14" fill="#16191d"/>
+  <text x="312" y="62">cámara superior 12 MP</text>
+  <line x1="275" y1="84" x2="150" y2="228" stroke="#0f6e8c" stroke-dasharray="3 3"/><line x1="275" y1="84" x2="400" y2="228" stroke="#0f6e8c" stroke-dasharray="3 3"/>
+  <rect x="95" y="128" width="40" height="12" fill="#f2b04a" transform="rotate(-35 115 134)"/><text x="58" y="118">difusa 45°</text>
+  <rect x="415" y="128" width="40" height="12" fill="#f2b04a" transform="rotate(35 435 134)"/><text x="425" y="118">difusa 45°</text>
+  <rect x="62" y="214" width="34" height="10" fill="#f2b04a"/><text x="52" y="208">rasante 10–15°</text>
+  <rect x="454" y="214" width="34" height="10" fill="#f2b04a"/><text x="432" y="208">rasante</text>
+  <line x1="96" y1="219" x2="250" y2="228" stroke="#f2b04a"/><line x1="454" y1="219" x2="300" y2="228" stroke="#f2b04a"/>
+  <path d="M140 228 Q275 222 410 228 L410 232 L140 232 Z" fill="#b9c3cc"/><text x="262" y="220">hoja</text>
+  <rect x="120" y="233" width="310" height="12" fill="#3b4148"/>
+  <rect x="100" y="245" width="350" height="30" fill="#fff" stroke="#9aa6b2"/>
+  <text x="275" y="258" text-anchor="middle">placa de referencia mate + patrón ChArUco</text>
+  <text x="275" y="271" text-anchor="middle" fill="#5b6470">a 0,9 m (altura de la mesa actual)</text>
+  <text x="545" y="20" font-weight="700" fill="#0f6e8c">VISTA EN PLANTA (desde arriba)</text>
+  <rect x="700" y="34" width="50" height="20" rx="3" fill="#16191d"/><text x="756" y="44">cámara de perfil,</text><text x="756" y="57">a ras de placa</text>
+  <rect x="555" y="70" width="345" height="160" rx="4" fill="#3b4148"/>
+  <text x="565" y="88" fill="#fff">placa de referencia 800 × 220 mm</text>
+  <rect x="560" y="122" width="6" height="56" fill="#e77732"/><rect x="560" y="122" width="40" height="6" fill="#e77732"/><text x="560" y="116" fill="#f2b04a">tope en L (espiga) + sensor</text>
+  <rect x="566" y="134" width="22" height="34" fill="#c9d1d8"/>
+  <path d="M588 140 L860 140 Q885 151 860 162 L588 162 Z" fill="#c9d1d8"/>
+  <rect x="540" y="138" width="12" height="26" fill="#fff" stroke="#9aa6b2"/><text x="520" y="190">contraluz canto</text>
+  <rect x="910" y="134" width="22" height="36" rx="3" fill="#16191d"/><text x="852" y="190">cámara canto</text>
+  <rect x="555" y="238" width="345" height="14" fill="#fff" stroke="#9aa6b2"/><text x="640" y="268">panel de contraluz (perfil)</text>
+  <rect x="760" y="270" width="140" height="48" rx="4" fill="#16191d"/>
+  <circle cx="790" cy="294" r="14" fill="#1f7a45"/><circle cx="830" cy="294" r="14" fill="#b4321f"/><circle cx="870" cy="294" r="14" fill="#d49a1c"/>
+  <text x="555" y="292" fill="#5b6470">monitor a la vista del operario →</text>
+  <text x="555" y="306" fill="#5b6470">edge (Jetson) bajo la mesa, Docker: /predict</text>
+</svg>
+<figcaption>Fig. 4. Cuna de inspección (CP1 Fig. 3, actualizada). Reproduce la mesa de granito actual, pero con luz, escala y posición controladas. Animación del funcionamiento: miorlear.github.io/imacasa-pc08-lupa/animacion.</figcaption>
+</figure>
+<table>
+  <tr><th style="width:20%">Pregunta</th><th>Respuesta</th></tr>
+  <tr><td><b>Quién la opera</b></td><td>El mismo operario de Enderezado. Calidad solo atiende las piezas REVISAR y confirma veredictos en el panel.</td></tr>
+  <tr><td><b>Dónde</b></td><td>Una cuna por puesto (6–8 en PC08), junto al tornillo de banco, en el camino que hoy recorre la pieza hacia el montón.</td></tr>
+  <tr><td><b>Cómo se captura</b></td><td>La espiga se apoya contra un tope en L; un sensor de presencia dispara 4 capturas secuenciales (difusa, rasante, perfil y canto, ≈ 0,5 s) con luz estroboscópica y exposición fija. Pedal de respaldo. La cara B se voltea al 100 % en el piloto y después por muestreo si aporta poco.</td></tr>
+  <tr><td><b>Con qué dispositivo</b></td><td>Cámaras industriales USB3 de 12 MP (superior color; perfil y canto monocromáticas), edge Jetson Orin Nano Super con el contenedor de <code>/predict</code>, monitor de 22" con el panel en modo estación (sección 8.1). Si el piloto pide más velocidad o resolución: obturador global [10]–[12] y Jetson Orin NX [13], sin cambiar el software.</td></tr>
+  <tr><td><b>Cómo se muestra el veredicto</b></td><td>Semáforo legible a 3 m y con guantes: verde OK, rojo DEFECTO con la foto y la caja, ámbar REVISAR (confianza baja o medida a ±0,3 mm del límite).</td></tr>
+  <tr><td><b>Cómo se conecta al servicio</b></td><td>El edge llama a su <code>/predict</code> local (sin red), muestra el resultado y envía el registro al servidor de planta (Fig. 2). Mismo contrato que el demo.</td></tr>
+  <tr><td><b>Ergonomía y ritmo</b></td><td>El puesto tiene 8,6–19,2 s por pieza (CP1 §3.1) y ese tiempo incluye el enderezado: la cuna debe sumar <b>&lt; 1,5 s</b>. La inferencia corre mientras el operario toma la siguiente hoja; nadie espera a la IA. Altura de la mesa actual (0,9 m), sin levantar la pieza: se desliza al montón o a la caja de reproceso. Se cronometra antes y después en el piloto.</td></tr>
+</table>
+
+<!-- ============================ 6. MLOPS ============================ -->
+<h2 class="pb">6. Prácticas de MLOps <span class="req">MLOps · 20 pts</span></h2>
+<table>
+  <tr><th style="width:30%">Práctica</th><th style="width:12%">Estado</th><th>Evidencia o plan</th></tr>
+  <tr><td>CI en cada push y PR: lint, pruebas del contrato, build de la imagen y prueba de humo</td><td><span class="tag si">IMPLEMENTADO</span></td><td><code>.github/workflows/ci.yml</code>, <code>tests/test_api_contract.py</code> (9 pruebas). Primer PR (#1) pasó en verde.</td></tr>
+  <tr><td>Versionado de modelo con huellas</td><td><span class="tag si">IMPLEMENTADO</span></td><td><code>ui/models/pc08-modeb/manifest.json</code>: versión, sha256 de cada artefacto y del manifiesto del dataset, versiones de descriptores y de sklearn, métricas. Visible en <code>/info</code>.</td></tr>
+  <tr><td>Trazabilidad por veredicto</td><td><span class="tag si">IMPLEMENTADO</span></td><td>Cada <code>/predict</code> se guarda con imagen, sha256 de la imagen, veredicto, cajas y versión del modelo.</td></tr>
+  <tr><td>Partición por familia y prueba bloqueada</td><td><span class="tag si">IMPLEMENTADO</span></td><td><code>tools/pc08_modeb/</code>: grupos de prueba fijos en el código, CV dejando una familia fuera.</td></tr>
+  <tr><td>Datos con DVC, registro MLflow, despliegue azul/verde, monitoreo de deriva</td><td><span class="tag plan">PLAN</span></td><td>Secciones 6.1–6.3 y README del repositorio.</td></tr>
+</table>
+
+<h3>6.1 CI/CD</h3>
+<div class="grid2">
+<pre><span class="c"># .github/workflows/ci.yml (resumen)</span>
+on: [push, pull_request]
+jobs:
+  lint-test:
+    - pip install -r ui/requirements-test.txt pytest ruff
+    - ruff check .           <span class="c"># errores, imports sin usar</span>
+    - pytest -q tests        <span class="c"># contrato de la API</span>
+  docker:  <span class="c"># needs: lint-test</span>
+    - docker build -t lupa-pc08:$SHA ui
+    - docker run ... ; curl /health
+    - test 401 = $(curl /info)
+    - curl -u lupa:$TOKEN /info
+    - curl -u ... -F file=@samples/canto_enconchado.jpg
+      /predict | grep '"verdict":"DEFECTO"'</pre>
+<div>
+<p><b>Qué prueban los tests de contrato:</b> <code>/health</code> público; <code>/info</code> con 401 sin credenciales, con credenciales malas y con Basic mal formado, y 200 con Basic y con Bearer; <code>/predict</code> con las 8 imágenes de <code>samples/</code> (claves exactas, tipos, cajas dentro de la imagen, sin <code>label</code>, detecciones vacías si es OK y el veredicto esperado, incluidas las dos fallas conocidas: si cambian, cambió el modelo); escalado de cajas; 422 ante archivos inválidos; registro en el historial con la versión del modelo.</p>
+<p><b>Despliegue sin tumbar el servicio (plan).</b> La CI publica la imagen etiquetada con el commit (código + modelo). En cada edge: (1) se levanta el contenedor nuevo junto al actual (azul/verde); (2) si pasa su <i>healthcheck</i> y la prueba de humo con imágenes de referencia, el proxy local cambia el tráfico; (3) el anterior queda detenido para un rollback inmediato. Mientras dura el cambio la cuna sigue atendida por el contenedor viejo.</p>
+</div>
+</div>
+
+<h3>6.2 Versionado y reproducibilidad</h3>
+<p><b>Regla: dado un veredicto, se puede decir con qué datos y qué modelo se produjo.</b> Hoy: el registro del caso guarda la versión del modelo (<code>0.1.0</code>) → su <code>manifest.json</code> da el sha256 de cada artefacto y del manifiesto del dataset (<code>pc08_operativo_v2</code>, 117 imágenes, cada una con su sha256) → el commit del repositorio da el código. <code>export_bundle.py</code> reconstruye el paquete desde las corridas de entrenamiento.</p>
+<pre><span class="c"># extracto de ui/models/pc08-modeb/manifest.json</span>
+"version": "0.1.0", "mode": "b", "feature_version": "pc08-tiles-0.2", "view_version": "pc08-view-0.1",
+"dataset": {"name": "pc08_operativo_v2", "manifest_sha256": "2d3a812b…0a282", "images": 117, "synthetic": true},
+"artifacts": {"model_S.joblib": "25cdac9b…9911", "model_C.json": "…", "model_view.joblib": "…"},
+"surface": {"detector": "hgb", "feature_set": "rel_relz", "test_groups": ["sg_s12","sg_s13"], "test": {...}}</pre>
+<p><b>Plan en planta.</b> Los datos pasan a <b>DVC</b> con remoto en el almacenamiento S3 de planta: cada lote confirmado por calidad es un commit de <code>dvc.lock</code>, y el hash de DVC reemplaza al <code>manifest_sha256</code>. Los modelos se registran en <b>MLflow</b> (métricas, parámetros, hash de datos, commit); el edge carga el alias <code>production</code> en vez de una carpeta fija, y el registro de cada pieza guarda <code>model_version</code> y <code>data_version</code>.</p>
+
+<h3>6.3 Política de reentrenamiento</h3>
+<figure>
+<svg viewBox="0 0 980 120" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+  <defs><marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0f6e8c"/></marker></defs>
+  <rect width="980" height="120" fill="#fff"/>
+  <g font-weight="700">
+  <rect x="10" y="20" width="150" height="62" rx="6" fill="#eef3f6" stroke="#0f6e8c"/><text x="85" y="44" text-anchor="middle">Disparador</text>
+  <rect x="200" y="20" width="150" height="62" rx="6" fill="#eef3f6" stroke="#0f6e8c"/><text x="275" y="44" text-anchor="middle">Datos confirmados</text>
+  <rect x="390" y="20" width="150" height="62" rx="6" fill="#eef3f6" stroke="#0f6e8c"/><text x="465" y="44" text-anchor="middle">Challenger</text>
+  <rect x="580" y="20" width="170" height="62" rx="6" fill="#fbf4e8" stroke="#9a5a00"/><text x="665" y="44" text-anchor="middle">Compuerta</text>
+  <rect x="790" y="20" width="180" height="62" rx="6" fill="#e7f4ec" stroke="#1f7a45"/><text x="880" y="44" text-anchor="middle">Producción + monitoreo</text>
+  </g>
+  <text x="85" y="62" text-anchor="middle" fill="#5b6470">mes · N piezas · deriva</text>
+  <text x="275" y="62" text-anchor="middle" fill="#5b6470">QA confirma · por pieza</text>
+  <text x="465" y="62" text-anchor="middle" fill="#5b6470">reentreno + sombra 2 sem.</text>
+  <text x="665" y="62" text-anchor="middle" fill="#5b6470">prueba fija · ≥ champion</text>
+  <text x="880" y="62" text-anchor="middle" fill="#5b6470">azul/verde · rollback</text>
+  <line x1="160" y1="51" x2="198" y2="51" stroke="#0f6e8c" stroke-width="1.6" marker-end="url(#r)"/>
+  <line x1="350" y1="51" x2="388" y2="51" stroke="#0f6e8c" stroke-width="1.6" marker-end="url(#r)"/>
+  <line x1="540" y1="51" x2="578" y2="51" stroke="#0f6e8c" stroke-width="1.6" marker-end="url(#r)"/>
+  <line x1="750" y1="51" x2="788" y2="51" stroke="#0f6e8c" stroke-width="1.6" marker-end="url(#r)"/>
+  <path d="M665,82 C665,110 470,110 465,86" stroke="#9a5a00" fill="none" stroke-dasharray="4 3" marker-end="url(#r)"/>
+  <text x="565" y="114" text-anchor="middle" fill="#9a5a00" font-size="10">no pasa → se archiva con su reporte</text>
+  <path d="M880,82 C880,112 90,112 85,86" stroke="#9aa6b2" fill="none" stroke-dasharray="2 4"/>
+</svg>
+<figcaption>Fig. 6. Ciclo de reentrenamiento con humano en el bucle y compuerta champion/challenger.</figcaption>
+</figure>
+<table>
+  <tr><th style="width:16%">Elemento</th><th>Política</th></tr>
+  <tr><td><b>Disparador</b> (el primero que ocurra)</td><td>
+    <ol style="margin:0">
+      <li><b>Calendario:</b> revisión mensual desde el mes 5.</li>
+      <li><b>Datos:</b> ≥ 50 piezas nuevas confirmadas de un mismo defecto, o ≥ 150 piezas OK de una familia de machete nueva.</li>
+      <li><b>Deriva:</b> la distribución de puntuaciones de las piezas OK guardadas (1 % muestreado) se desplaza frente a la semana de referencia (PSI &gt; 0,2 o prueba KS con p &lt; 0,01) [19], o la tasa de REVISAR sube más de 50 % durante 3 días, o el % de veredictos corregidos por calidad supera 5 %.</li>
+      <li><b>Cambio físico:</b> lámparas, cámara o familia nueva → primero recalibrar y validar; reentrenar solo si la validación falla.</li>
+    </ol></td></tr>
+  <tr><td><b>Datos y etiquetado</b></td><td>Se guarda el 100 % de DEFECTO y REVISAR y el 1 % de OK. El rol calidad confirma o corrige en el panel (humano en el bucle; ya existe la validación por rol). Cada pieza entra con su ID físico como grupo: <b>la partición es por pieza, nunca por foto</b>, así que ninguna foto de una pieza de prueba entra a entrenamiento. El conjunto de prueba está <b>congelado</b> (30 piezas por defecto + 150 OK) y solo se renueva con una versión nueva y explícita.</td></tr>
+  <tr><td><b>Compuerta champion/challenger</b></td><td>El challenger se evalúa en la prueba fija y corre 2 semanas en sombra junto al champion. Reemplaza a producción solo si: sensibilidad por defecto ≥ champion y ≥ 90 %; falsas alarmas en OK ≤ 2 % (y no peores que el champion); latencia p95 dentro del objetivo; ninguna prueba de contrato rota. Si no, se archiva con su reporte. <b>Rollback:</b> el champion anterior queda etiquetado en el registro y en la imagen Docker; volver es cambiar la etiqueta.</td></tr>
+  <tr><td><b>Monitoreo</b></td><td>Por pieza: puntuación, veredicto, versión, latencia, estación, puesto y turno. Tablero con tasa de defecto por puesto y turno, % REVISAR, % de veredictos corregidos por calidad (la señal más directa de degradación), distribución de puntuaciones OK (PSI semanal), latencia p50/p95 y fallas de captura. Cada indicador tiene una banda; salir de ella genera alerta y, si persiste, dispara el reentrenamiento.</td></tr>
+  <tr><td><b>Hoy</b></td><td>Sin flujo de datos de planta, esto es un estudio. Lo implementado es la base: registro de cada caso con versión, validación por calidad en el panel, huellas de datos y modelo, partición por familia y CI que protege el contrato.</td></tr>
+</table>
+
+<!-- ============================ 7. DATOS ============================ -->
+<h2 class="pb">7. Datos para producción: ¿cuántas imágenes? <span class="req">Datos · 10 pts</span></h2>
+<p>Contamos <b>machetes físicos</b>, no fotos, y dividimos <b>por pieza</b>. Cada pieza produce 8 capturas (4 vistas × 2 caras). Los tamaños salen de tres argumentos:</p>
+<ul>
+  <li><b>Prueba (regla de tres [17]).</b> Si el modelo no falla en <i>n</i> casos, el error real es &lt; 3/<i>n</i> con 95 % de confianza: 30 piezas por defecto sostienen sensibilidad ≥ 90 %; 150 OK sostienen falsas alarmas ≤ 2 %.</li>
+  <li><b>Anomalías (piezas OK).</b> MVTec AD usa 60–400 normales por categoría [7]; con dos caras y una pieza larga usamos 150 piezas × 2 caras = 300 imágenes por luz y familia.</li>
+  <li><b>Clasificación (piezas con defecto).</b> NEU usa 300 imágenes por clase [8] y KolektorSDD2 246 defectuosas [9]; cada pieza aporta 2 vistas del defecto (difusa y rasante), así que 100 piezas ≈ 200 imágenes. Se ajusta por variabilidad y tamaño.</li>
+</ul>
+<table>
+  <tr><th style="width:12%">Defecto</th><th class="n" style="width:9%">OK</th><th class="n" style="width:8%">Con defecto</th><th class="n" style="width:11%;white-space:normal">Split train/val/test (piezas)</th><th class="n" style="width:9%;white-space:normal">Machetes a capturar</th><th class="n" style="width:10%">Imágenes</th><th>Argumento</th></tr>
+  <tr><td>Golpes</td><td class="n" rowspan="6" style="vertical-align:middle;white-space:normal">375 OK compartidas (fila final)</td><td class="n">150</td><td class="n">100/20/30</td><td class="n">150</td><td class="n">300 + 900</td><td>Alta variabilidad de tamaño, profundidad y zona; los de mordaza nacen en la estación. Necesita rasante.</td></tr>
+  <tr><td>Huellas</td><td class="n">150</td><td class="n">100/20/30</td><td class="n">150</td><td class="n">300 + 900</td><td>Se confunden con la veta del pulido (Fig. 5f): muchos contraejemplos OK difíciles.</td></tr>
+  <tr><td>Poros (≥ 0,6 mm)</td><td class="n">200</td><td class="n">140/30/30</td><td class="n">200</td><td class="n">400 + 1 200</td><td>Pocos píxeles (≈ 3,5 px a 0,17 mm/px): más ejemplos por posición del parche. El demo los localiza 2/2.</td></tr>
+  <tr><td>Mal pulido</td><td class="n">120</td><td class="n">70/20/30</td><td class="n">120</td><td class="n">240 + 720</td><td>Área grande y señal de textura clara.</td></tr>
+  <tr><td>Hoja quemada</td><td class="n">100</td><td class="n">50/20/30</td><td class="n">100</td><td class="n">200 + 600</td><td>El color es muy discriminante; sin aumentación de color.</td></tr>
+  <tr><td>Hoja ampollada</td><td class="n">70</td><td class="n">30/10/30</td><td class="n">70</td><td class="n">140 + 420</td><td>Clase rara: se protege la prueba (30) y el resto lo cubre la detección de anomalías. Marca el plazo del plan.</td></tr>
+  <tr><td>Enconchado / ondulado / torcido</td><td class="n">—</td><td class="n">50 c/u</td><td class="n">—/20/30 c/u</td><td class="n">150</td><td class="n">300 + 900</td><td>Medición, no red: "val" fija umbrales en mm y "test" verifica. Más un estudio de repetibilidad: 10 piezas × 2 operadores × 3 colocaciones.</td></tr>
+  <tr><td><b>Sin defecto</b></td><td class="n">375</td><td class="n">—</td><td class="n">150/75/150</td><td class="n">375</td><td class="n">3 000</td><td>Train: memoria de lo normal. Val: umbral. Test: falsas alarmas ≤ 2 %. ≈ 2,5 % de un día de producción.</td></tr>
+  <tr><th>Total</th><th class="n">375</th><th class="n">≈ 940</th><th class="n">70/15/15 aprox.</th><th class="n">≈ 1 315</th><th class="n">≈ 10 500</th><th>"Imágenes": del defecto + resto de vistas de esas piezas. Una pieza con dos defectos cuenta para ambos.</th></tr>
+</table>
+<p><b>Desbalance y ritmo.</b> No forzamos 50/50: la detección de anomalías aprende solo lo normal y el clasificador de tipo usa pesos por clase. El cuello de botella no es fotografiar (≈ 30 s por pieza) sino <b>juntar defectos raros</b>: con ≈ 750 piezas con problema al día en toda la planta, las ≈ 940 defectuosas de PC08 se juntan en semanas, y las ampollas marcan el plazo. Por eso cada rechazo de PC08 se fotografía antes de reprocesarlo desde el mes 1.</p>
+<p><b>Lo que nos enseñó el dataset sintético.</b> (1) Familias completas (cada hoja con todos sus defectos) son lo que permitió una prueba honesta: el primer lote tenía familias incompletas y dejaba clases sin positivos en prueba. (2) Una familia de acero más oscura hizo fallar a los descriptores absolutos: en planta hay que capturar <b>varias familias de machete y varios lotes de acero</b> desde el piloto. (3) Con 2 casos por clase no se afirma nada por defecto: la tabla de arriba es el mínimo para hacerlo.</p>
+
+<!-- ============================ 8. PLAN ============================ -->
+<h2 class="pb">8. Plan de desarrollo a 6 meses <span class="req">Plan · 15 pts</span></h2>
+<table>
+  <tr><th style="width:8%">Mes</th><th style="width:18%">Fase</th><th>Entregables técnicos</th><th style="width:26%">Criterio para avanzar</th></tr>
+  <tr><td>1</td><td><b>Preparación</b></td><td>Cuna en un puesto (equipo prestado o primera compra). Calibración ChArUco, protocolo de captura, cronometraje base. Captura de las 375 piezas OK. Servidor de planta (PostgreSQL, S3, panel) y CI apuntando a la imagen del edge. DVC inicializado.</td><td>Colocación repetible (±1 mm), mm/px estable entre turnos.</td></tr>
+  <tr><td>2</td><td><b>Piloto en sombra</b></td><td>Modelo de anomalías (EfficientAD-S) en modo sombra: predice, decide el inspector. Cada rechazo se fotografía y se etiqueta en el panel. Primer registro en MLflow.</td><td>Falsas alarmas ≤ 2 % en 150 OK; tiempo añadido &lt; 1,5 s.</td></tr>
+  <tr><td>3</td><td><b>Geometría</b></td><td>Medición de enconchado, ondulado y torcido en mm. Estudio de repetibilidad (10 × 2 × 3). Banda REVISAR por defecto.</td><td>Variación del sistema de medición &lt; 30 % de la tolerancia.</td></tr>
+  <tr><td>4</td><td><b>Un puesto en operación</b></td><td>Clasificador de recortes (modo c), umbrales por defecto. El sistema decide en ese puesto; las dudas van a calidad. Compuerta champion/challenger activa.</td><td>Sensibilidad ≥ 90 % por defecto en 30 piezas de prueba.</td></tr>
+  <tr><td>5</td><td><b>PC08 completa</b></td><td>Réplica a los 6–8 puestos con despliegue azul/verde. Monitoreo de deriva y primer reentrenamiento mensual.</td><td>Indicadores estables en todos los puestos; % corregido por QA &lt; 5 %.</td></tr>
+  <tr><td>6</td><td><b>Línea completa</b></td><td>PC10 y PC12 se conectan al mismo servidor y panel con su propio paquete de modelo. Documentación de operación y traspaso.</td><td>Decisión de IMACASA sobre la escala.</td></tr>
+</table>
+<figure><img src="img/ruta_critica.svg" alt="Cronograma con ruta crítica" style="border:0"><figcaption>Fig. 7. Cronograma por semanas y ruta crítica (rojo): aprobación → importación → montaje → piezas OK → piloto en sombra → compuerta del mes 4 → compra para PC08 → réplica → PC10/PC12. Son 26 semanas sin holgura; las dos importaciones (5 semanas) son lo más frágil, y la recolección de defectos raros (morado) puede volverse crítica si no empieza en el mes 2. Mitigación: orden en la semana 1, cámara de préstamo del distribuidor y precotización de la compra grande en el mes 3.</figcaption></figure>
+
+<h3>8.1 Hardware y presupuesto del piloto (con fuentes)</h3>
+<p>Ajustamos el piloto a <b>menos de US$10 000</b> para el contexto de El Salvador: cámaras industriales de gama de entrada (USB3, 12 MP; con la pieza inmóvil en la cuna y luz estroboscópica no hace falta obturador global de gama alta), computadora edge de bajo costo y estructura fabricada en el taller de IMACASA. Precios de lista públicos, consultados el 4 de diciembre de 2026 (euros a 1,08–1,17 USD/EUR).</p>
+<table>
+  <tr><th style="width:21%">Componente</th><th>Especificación de referencia</th><th class="n" style="width:6%">Cant.</th><th class="n" style="width:14%">USD</th><th style="width:8%">Fuente</th></tr>
+  <tr><td>Cámara superior</td><td>12 MP color, USB3, serie Basler ace U acA4024 (IMX226)</td><td class="n">1</td><td class="n">520 – 600</td><td>[25]</td></tr>
+  <tr><td>Cámaras de perfil y canto</td><td>12 MP monocromáticas, USB3, acA4024-29um (€449 c/u); el contraluz no necesita color</td><td class="n">2</td><td class="n">980 – 1 100</td><td>[24]</td></tr>
+  <tr><td>Lentes</td><td>12 mm, montura C, 5 MP (US$136–181 c/u)</td><td class="n">3</td><td class="n">410 – 550</td><td>[26][27]</td></tr>
+  <tr><td>Iluminación</td><td>2 barras difusas industriales 300 mm (US$435 c/u) + rasante y 2 paneles de contraluz LED genéricos con fuentes 24 V (un contraluz industrial cuesta desde US$1 335 [29])</td><td class="n">—</td><td class="n">1 170 – 1 470</td><td>[28][29]</td></tr>
+  <tr><td>Edge</td><td>NVIDIA Jetson Orin Nano Super 8 GB (US$249 de lista; en tiendas hasta ≈ US$550 por aranceles) + SSD</td><td class="n">1</td><td class="n">290 – 600</td><td>[30][31]</td></tr>
+  <tr><td>Estructura</td><td>Cabina, placa mate con ChArUco, tope en L; taller de IMACASA</td><td class="n">1</td><td class="n">300 – 700</td><td>est.</td></tr>
+  <tr><td>Pantalla y accesorios</td><td>Monitor 22", sensor de presencia, pedal, cables USB3 industriales, UPS</td><td class="n">—</td><td class="n">400 – 700</td><td>est.</td></tr>
+  <tr><td>Servidor de planta</td><td>Mini PC 32 GB / 2 TB (registro, panel, MinIO); US$0 si TI tiene uno</td><td class="n">1</td><td class="n">600 – 900</td><td>est.</td></tr>
+  <tr><td>Entrenamiento</td><td>GPU en la nube por horas, 6 meses (US$50–150/mes)</td><td class="n">—</td><td class="n">300 – 900</td><td>est.</td></tr>
+  <tr><td>Flete, IVA e imprevistos</td><td>≈ 30 %: IVA 13 %, flete y aranceles, 10 % de reserva</td><td class="n">—</td><td class="n">1 490 – 2 260</td><td></td></tr>
+  <tr class="tot"><td colspan="3">Total del piloto (un puesto)</td><td class="n">6 460 – 9 780</td><td></td></tr>
+</table>
+<p class="small">Cada puesto adicional (sin servidor ni entrenamiento, con flete e IVA) cuesta US$5 300–7 400; PC08 completa (piloto + 5 a 7 puestos) queda en US$33 000–62 000. Operación anual: US$2 000–3 000. "est.": estimación del equipo sujeta a cotización local. Si el piloto muestra que hace falta más resolución o velocidad, el contrato y el software no cambian: solo la cámara.</p>
+
+<h3>8.2 Infraestructura y herramientas</h3>
+<ul>
+  <li><b>Edge</b> en cada cuna: Docker con la imagen etiquetada (código + modelo), <code>/predict</code> local, cola de reenvío. Requisitos: 8 GB, GPU embebida, red cableada a la LAN de planta, UPS.</li>
+  <li><b>Servidor de planta</b> (LAN, no nube): API de inspecciones, PostgreSQL, almacenamiento S3 compatible (MinIO) con retención (resolución completa 6 meses, después miniaturas), panel web, monitoreo.</li>
+  <li><b>MLOps:</b> GitHub Actions (ya en uso), DVC con remoto en el S3 de planta, MLflow para registro y compuerta, registro de imágenes Docker. Acceso remoto por VPN de IMACASA (el túnel ngrok es solo para el demo).</li>
+</ul>
+
+<h3>8.3 Qué necesitamos de IMACASA</h3>
+<table>
+  <tr><th style="width:22%">Necesidad</th><th>Detalle</th><th style="width:14%">Cuándo</th></tr>
+  <tr><td>Acceso a línea</td><td>Un puesto de Enderezado para el piloto, toma eléctrica y red cableada; luego los 6–8 puestos.</td><td>Mes 1 · mes 5</td></tr>
+  <tr><td>Piezas</td><td>375 OK de las 2 familias de mayor volumen; fotografiar cada rechazo antes de reprocesarlo; permiso para usar esas fotos.</td><td>Mes 1 en adelante</td></tr>
+  <tr><td>Tolerancias</td><td>Definición escrita por defecto: flecha de enconchado y amplitud de ondulado en mm, tamaño mínimo de poro, criterio "huella" frente a "golpe", qué es mal pulido aceptable.</td><td>Mes 1</td></tr>
+  <tr><td>Personas</td><td>Un inspector de calidad unas horas por semana para confirmar veredictos; dos inspectores para medir acuerdo en el 10 % de las etiquetas; mantenimiento de la cuna.</td><td>Meses 2–6</td></tr>
+  <tr><td>Datos de operación</td><td>Confirmación escrita de las cifras de la visita (volumen, 5 %, puestos), tasa de rechazo por defecto y estación, turnos y horas efectivas.</td><td>Mes 1</td></tr>
+  <tr><td>Decisiones</td><td>Aprobación de compra tras el piloto; quién es dueño del sistema en planta.</td><td>Meses 4 y 6</td></tr>
+</table>
+
+<h3>8.4 Mapa de actores</h3>
+<div class="grid2" style="grid-template-columns:0.95fr 1.05fr;align-items:start">
+<figure style="margin-top:0"><img src="img/mapa_actores.svg" alt="Mapa de actores" style="border:0"><figcaption>Fig. 8. Actores por interés e influencia.</figcaption></figure>
+<table style="margin-top:0">
+  <tr><th style="width:34%">Actor</th><th>Rol · cómo se involucra</th></tr>
+  <tr><td><b>Gerencia de planta</b></td><td>Patrocinador: aprueba piloto y compuerta del mes 4. Reporte quincenal de una página.</td></tr>
+  <tr><td><b>Jefatura de Calidad</b></td><td>Dueña del criterio: tolerancias, inspector, confirmación de veredictos. Revisión semanal.</td></tr>
+  <tr><td><b>Jefatura de Producción</b></td><td>Elige el puesto piloto y protege el ritmo; cronometraje antes/después.</td></tr>
+  <tr><td><b>Operarios e inspectores</b></td><td>Usuarios diarios. Participan en el diseño del tope y la pantalla; el sistema no los evalúa a ellos.</td></tr>
+  <tr><td><b>Finanzas, Compras, TI, Mantenimiento</b></td><td>Importación a tiempo (ruta crítica), red, servidor, cuidado de la cuna.</td></tr>
+  <tr><td><b>Supervisores PC10 / PC12</b></td><td>Validan que el panel les sirve; demo en el mes 5.</td></tr>
+</table>
+</div>
+
+<h3>8.5 Mapa de riesgos</h3>
+<div class="grid2" style="grid-template-columns:0.55fr 1.45fr;align-items:start">
+<figure style="margin-top:0"><img src="img/mapa_riesgos.svg" alt="Matriz de riesgos" style="border:0"><figcaption>Fig. 9. Probabilidad × impacto (1–5).</figcaption></figure>
+<table style="margin-top:0">
+  <tr><th style="width:5%"></th><th style="width:38%">Riesgo</th><th style="width:9%">Nivel</th><th>Mitigación</th></tr>
+  <tr><td><b>R1</b></td><td>Importación atrasada o encarecida (aranceles)</td><td class="bad">Alto</td><td>Orden en la semana 1, cámara de préstamo, marca alternativa precotizada.</td></tr>
+  <tr><td><b>R5</b></td><td>La cuna agrega tiempo y los operarios la evitan</td><td class="bad">Alto</td><td>Disparo automático, inferencia en paralelo, cara B por muestreo; cronometraje.</td></tr>
+  <tr><td><b>R2</b></td><td>No se juntan defectos raros (ampolla) para la compuerta</td><td class="bad">Alto</td><td>Fotografiar todo rechazo desde el mes 2; anomalías cubren lo raro.</td></tr>
+  <tr><td><b>R3</b></td><td>Golpe aceptado que llega al cliente (Fig. 5e)</td><td class="warn">Medio</td><td>Umbral para sensibilidad, REVISAR, luz rasante, compuerta ≥ 90 % por defecto.</td></tr>
+  <tr><td><b>R9</b></td><td>El retorno medido es menor al esperado</td><td class="warn">Medio</td><td>La compra grande depende de la compuerta: solo se arriesga el piloto.</td></tr>
+  <tr><td><b>R4</b></td><td>Falsas alarmas por reflejos (Fig. 5f)</td><td class="warn">Medio</td><td>Cabina cerrada, exposición fija, recalibración, monitoreo de deriva.</td></tr>
+  <tr><td><b>R6</b></td><td>Tolerancias no escritas</td><td class="warn">Medio</td><td>Entregable del mes 1 firmado por Calidad.</td></tr>
+  <tr><td><b>R10</b></td><td>Sin responsable interno al terminar</td><td class="warn">Medio</td><td>Se nombra en el mes 1; traspaso en el mes 6.</td></tr>
+  <tr><td><b>R7</b></td><td>Etiquetas inconsistentes entre inspectores</td><td class="warn">Medio</td><td>Definiciones con fotos, doble etiquetado del 10 %, acuerdo medido.</td></tr>
+  <tr><td><b>R8</b></td><td>Falla de red o del edge</td><td>Bajo</td><td>Veredicto local, cola de reenvío; la línea sigue.</td></tr>
+</table>
+</div>
+<p class="small">Riesgo técnico de fondo: lo aprendido con imágenes sintéticas no transfiere. El modelo del demo no va a producción; el plan arranca con piezas reales y lo que se transfiere es el servicio, el contrato, la CI y el método de evaluación.</p>
+
+<h3>8.6 Retorno de la inversión</h3>
+<p>Tres fuentes de ahorro, con supuestos explícitos que el piloto debe medir. Base de 300 días al año y las 750 piezas con problema al día comunicadas en la visita.</p>
+<div class="grid2" style="grid-template-columns:1.25fr 0.75fr;align-items:start">
+<table style="margin-top:0">
+  <tr><th style="width:44%">Concepto (USD/año)</th><th class="n">Conserv.</th><th class="n">Base</th><th class="n">Optim.</th></tr>
+  <tr><td>A. Escapes evitados: 0,5 / 1 / 2 % escapa hoy, 90 % detectado, US$8 / 12 / 15 por escape (precio al público de referencia US$16,78 [33])</td><td class="n">8 100</td><td class="n">24 300</td><td class="n">60 750</td></tr>
+  <tr><td>B. Inspección liberada: 0 / 1,5 / 3 puestos a ≈ US$6 400/año (salario mínimo de industria US$408,80 [32] + ≈ 30 % de prestaciones)</td><td class="n">0</td><td class="n">9 600</td><td class="n">19 200</td></tr>
+  <tr><td>C. Reproceso evitado tras poner cacha: 0 / 20 / 40 piezas al día × US$0,75–1,00</td><td class="n">0</td><td class="n">4 500</td><td class="n">12 000</td></tr>
+  <tr class="tot"><td>Neto anual (− operación)</td><td class="n">5 100</td><td class="n">35 900</td><td class="n">89 950</td></tr>
+  <tr><td>Inversión PC08 completa</td><td class="n">62 000</td><td class="n">46 000</td><td class="n">33 000</td></tr>
+  <tr class="tot"><td>Recuperación · retorno a 3 años</td><td class="n">12 años · −75 %</td><td class="n">15 meses · 134 %</td><td class="n">4 meses · 718 %</td></tr>
+</table>
+<div><figure style="margin-top:0"><img src="img/roi_flujo.svg" alt="Flujo acumulado" style="border:0"><figcaption>Fig. 10. Flujo acumulado por escenario.</figcaption></figure>
+<div class="box" style="margin-top:4px"><b>Equilibrio:</b> con B y C base, basta con que hoy escape el 0,15 % de las piezas con problema (≈ 1 al día) para pagar PC08 en 3 años. En el escenario conservador no conviene: por eso la compra grande depende de la compuerta del mes 4.</div></div>
+</div>
+
+<!-- ============================ 9. CONCLUSIONES ============================ -->
+<h2>9. Conclusiones</h2>
+<ul>
+  <li><b>El flujo funciona de extremo a extremo.</b> Una foto entra por un túnel con autenticación, el servicio en Docker reconoce la vista, devuelve veredicto y cajas en menos de medio segundo, guarda el caso con su versión de modelo y lo muestra en un panel donde calidad lo confirma.</li>
+  <li><b>Modo (b) sustentado; (c) en camino.</b> La localización se mide y se reporta; la clase existe pero 2 casos por clase no la sostienen todavía.</li>
+  <li><b>Honestidad sobre el modelo.</b> 117 imágenes sintéticas no estiman desempeño en planta: muestran el mecanismo y sus modos de falla (relieve tenue sin luz rasante, reflejos), que son justamente lo que la cuna y el plan atacan.</li>
+  <li><b>Lo que queda para IMACASA</b> es un plan ejecutable: una cuna piloto de menos de US$10 000, una ruta crítica de 26 semanas con una sola decisión de compra grande (mes 4), ≈ 1 315 machetes a capturar y un ciclo de reentrenamiento con compuerta que permite mejorar sin arriesgar la línea. En el escenario base, PC08 completa se paga en unos 15 meses.</li>
+</ul>
+
+<h2>Referencias (IEEE)</h2>
+<div class="refs">
+<p>[1] K. Batzner, L. Heckler y R. König, "EfficientAD: Accurate visual anomaly detection at millisecond-level latencies," en <i>Proc. IEEE/CVF WACV</i>, 2024, pp. 128–138.</p>
+<p>[2] K. Roth, L. Pemula, J. Zepeda, B. Schölkopf, T. Brox y P. Gehler, "Towards total recall in industrial anomaly detection," en <i>Proc. IEEE/CVF CVPR</i>, 2022.</p>
+<p>[3] Ultralytics, "YOLO11," docs.ultralytics.com/models/yolo11/ (consultado nov. 2026).</p>
+<p>[4] Ultralytics, "Tips for best training results," docs.ultralytics.com/yolov5/tutorials/tips_for_best_training_results/.</p>
+<p>[5] M. Tan y Q. V. Le, "EfficientNet: Rethinking model scaling for convolutional neural networks," en <i>Proc. ICML</i>, 2019.</p>
+<p>[6] S. Akcay, D. Ameln, A. Vaidya, B. Lakshmanan, N. Ahuja y U. Genc, "Anomalib: A deep learning library for anomaly detection," arXiv:2202.08341, 2022.</p>
+<p>[7] P. Bergmann, M. Fauser, D. Sattlegger y C. Steger, "MVTec AD — A comprehensive real-world dataset for unsupervised anomaly detection," en <i>Proc. IEEE/CVF CVPR</i>, 2019, pp. 9592–9600.</p>
+<p>[8] K. Song e Y. Yan, "A noise robust method based on completed local binary patterns for hot-rolled steel strip surface defects," <i>Appl. Surf. Sci.</i>, vol. 285, pp. 858–864, 2013.</p>
+<p>[9] J. Božič, D. Tabernik y D. Skočaj, "Mixed supervision for surface-defect detection: From weakly to fully supervised learning," <i>Computers in Industry</i>, 2021.</p>
+<p>[10] Teledyne FLIR, "Blackfly S BFS-U3-122S6C / BFS-U3-120S4C specifications," softwareservices.flir.com.</p>
+<p>[11] Basler AG, "acA4112-20uc," docs.baslerweb.com/aca4112-20uc.</p>
+<p>[12] Teledyne FLIR, "BFS-U3-51S5 specifications," softwareservices.flir.com/BFS-U3-51S5/latest/Model/spec.html.</p>
+<p>[13] NVIDIA, "Jetson Orin," nvidia.com/en-us/autonomous-machines/embedded-systems/jetson-orin/.</p>
+<p>[14] Vision-Doctor, "Dark field illumination," vision-doctor.com/en/lighting/ien-t2/dark-field-illumination.html.</p>
+<p>[15] Vision-Doctor, "Backlight illumination," vision-doctor.com/en/lighting/ien-t2/backlight-illumination.html.</p>
+<p>[16] Z. Zhang, "A flexible new technique for camera calibration," <i>IEEE Trans. Pattern Anal. Mach. Intell.</i>, vol. 22, no. 11, pp. 1330–1334, 2000.</p>
+<p>[17] J. A. Hanley y A. Lippman-Hand, "If nothing goes wrong, is everything all right? Interpreting zero numerators," <i>JAMA</i>, vol. 249, no. 13, pp. 1743–1745, 1983.</p>
+<p>[18] D. Sculley et al., "Hidden technical debt in machine learning systems," en <i>Advances in Neural Information Processing Systems (NeurIPS)</i>, 2015.</p>
+<p>[19] J. Gama, I. Žliobaitė, A. Bifet, M. Pechenizkiy y A. Bouchachia, "A survey on concept drift adaptation," <i>ACM Computing Surveys</i>, vol. 46, no. 4, 2014.</p>
+<p>[20] Iterative, "DVC: Data Version Control," dvc.org/doc.</p>
+<p>[21] MLflow, "MLflow Model Registry," mlflow.org/docs/latest/model-registry.html.</p>
+<p>[22] GitHub, "GitHub Actions documentation," docs.github.com/actions.</p>
+<p>[23] G. Ke et al., "LightGBM: A highly efficient gradient boosting decision tree," en <i>Advances in Neural Information Processing Systems (NeurIPS)</i>, 2017.</p>
+<p>[24] Basler AG, "Basler ace U acA4024-29um," tienda en línea, €449. [En línea]. Disponible: baslerweb.com/en/shop/acA4024-29um (consultado 4 dic. 2026).</p>
+<p>[25] Basler AG, "Basler ace U acA4024-8gc," tienda en línea, €479. [En línea]. Disponible: baslerweb.com/en/shop/acA4024-8gc (consultado 4 dic. 2026).</p>
+<p>[26] Machine Vision Store, "Basler C23-1224-5M lens," US$136. [En línea]. Disponible: machinevisionstore.com/Catalog/details/16833.</p>
+<p>[27] Newegg, "Computar M1214-MP2 C-mount 12mm," US$181,35. [En línea]. Disponible: newegg.com/computar-ganz-m1214-mp2/p/0XR-005A-00047.</p>
+<p>[28] Edmund Optics, "300mm White EuroBrite Linear Array," US$435. [En línea]. Disponible: edmundoptics.com/p/300mm-white-eurobrite-linear-array/3139/.</p>
+<p>[29] Edmund Optics, "White 100 x 100mm MBL Backlight," US$1 335. [En línea]. Disponible: edmundoptics.com/p/white-100-x-100mm-white-mbl-backlight/56759/.</p>
+<p>[30] NVIDIA, "NVIDIA unveils its most affordable generative AI supercomputer," dic. 2024. [En línea]. Disponible: blogs.nvidia.com/?p=76556.</p>
+<p>[31] SparkFun Electronics, "NVIDIA Jetson Orin Nano Super Developer Kit," US$249. [En línea]. Disponible: sparkfun.com/products/22098.</p>
+<p>[32] El Diario de Hoy, "El Salvador sube salario mínimo a $408.80," 2025. [En línea]. Disponible: elsalvador.com.</p>
+<p>[33] Walmart.com, "IMACASA Machete 648, 22" Polished W/Groove Blade," US$16,78 (consultado 4 dic. 2026).</p>
+</div>
+
+</body>
+</html>

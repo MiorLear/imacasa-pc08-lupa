@@ -1,0 +1,123 @@
+{
+ "falla_superficie_golpe_no_detectado": {
+  "verdict": "OK",
+  "confidence": 0.5885,
+  "mode": "b",
+  "detections": [],
+  "image_size": [
+   1376,
+   768
+  ],
+  "inference_ms": 481.0,
+  "view": "S"
+ },
+ "falla_superficie_reflejo_ok": {
+  "verdict": "DEFECTO",
+  "confidence": 0.602,
+  "mode": "b",
+  "detections": [
+   {
+    "bbox": [
+     704,
+     288,
+     192,
+     128
+    ],
+    "score": 0.9352
+   }
+  ],
+  "image_size": [
+   1376,
+   768
+  ],
+  "inference_ms": 308.2,
+  "view": "S"
+ },
+ "superficie_ok": {
+  "verdict": "OK",
+  "confidence": 0.6157,
+  "mode": "b",
+  "detections": [],
+  "image_size": [
+   1376,
+   768
+  ],
+  "inference_ms": 333.1,
+  "view": "S"
+ },
+ "superficie_golpe": {
+  "verdict": "DEFECTO",
+  "confidence": 0.7501,
+  "mode": "b",
+  "detections": [
+   {
+    "bbox": [
+     608,
+     288,
+     160,
+     128
+    ],
+    "score": 0.9703
+   },
+   {
+    "bbox": [
+     960,
+     288,
+     128,
+     96
+    ],
+    "score": 0.9568
+   }
+  ],
+  "image_size": [
+   1376,
+   768
+  ],
+  "inference_ms": 323.7,
+  "view": "S"
+ },
+ "canto_enconchado": {
+  "verdict": "DEFECTO",
+  "confidence": 0.7893,
+  "mode": "b",
+  "detections": [
+   {
+    "bbox": [
+     95,
+     359,
+     920,
+     68
+    ],
+    "score": 0.7893
+   }
+  ],
+  "image_size": [
+   1376,
+   768
+  ],
+  "inference_ms": 85.2,
+  "view": "C"
+ },
+ "canto_ampollada": {
+  "verdict": "DEFECTO",
+  "confidence": 0.6875,
+  "mode": "b",
+  "detections": [
+   {
+    "bbox": [
+     852,
+     357,
+     98,
+     61
+    ],
+    "score": 0.6875
+   }
+  ],
+  "image_size": [
+   1376,
+   768
+  ],
+  "inference_ms": 47.9,
+  "view": "C"
+ }
+}

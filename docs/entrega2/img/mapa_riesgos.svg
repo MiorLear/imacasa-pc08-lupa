@@ -1,0 +1,60 @@
+<svg viewBox="0 0 396 380" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif" font-size="11">
+<rect width="396" height="380" fill="#fff"/>
+<rect x="70" y="262" width="62" height="62" fill="#d7f0e0" stroke="#fff" stroke-width="2"/>
+<rect x="132" y="262" width="62" height="62" fill="#d7f0e0" stroke="#fff" stroke-width="2"/>
+<rect x="194" y="262" width="62" height="62" fill="#d7f0e0" stroke="#fff" stroke-width="2"/>
+<rect x="256" y="262" width="62" height="62" fill="#d7f0e0" stroke="#fff" stroke-width="2"/>
+<rect x="318" y="262" width="62" height="62" fill="#d7f0e0" stroke="#fff" stroke-width="2"/>
+<rect x="70" y="200" width="62" height="62" fill="#d7f0e0" stroke="#fff" stroke-width="2"/>
+<rect x="132" y="200" width="62" height="62" fill="#d7f0e0" stroke="#fff" stroke-width="2"/>
+<rect x="194" y="200" width="62" height="62" fill="#fde7bf" stroke="#fff" stroke-width="2"/>
+<rect x="256" y="200" width="62" height="62" fill="#fde7bf" stroke="#fff" stroke-width="2"/>
+<rect x="318" y="200" width="62" height="62" fill="#fde7bf" stroke="#fff" stroke-width="2"/>
+<rect x="70" y="138" width="62" height="62" fill="#d7f0e0" stroke="#fff" stroke-width="2"/>
+<rect x="132" y="138" width="62" height="62" fill="#fde7bf" stroke="#fff" stroke-width="2"/>
+<rect x="194" y="138" width="62" height="62" fill="#fde7bf" stroke="#fff" stroke-width="2"/>
+<rect x="256" y="138" width="62" height="62" fill="#fbd4d5" stroke="#fff" stroke-width="2"/>
+<rect x="318" y="138" width="62" height="62" fill="#fbd4d5" stroke="#fff" stroke-width="2"/>
+<rect x="70" y="76" width="62" height="62" fill="#d7f0e0" stroke="#fff" stroke-width="2"/>
+<rect x="132" y="76" width="62" height="62" fill="#fde7bf" stroke="#fff" stroke-width="2"/>
+<rect x="194" y="76" width="62" height="62" fill="#fbd4d5" stroke="#fff" stroke-width="2"/>
+<rect x="256" y="76" width="62" height="62" fill="#fbd4d5" stroke="#fff" stroke-width="2"/>
+<rect x="318" y="76" width="62" height="62" fill="#fbd4d5" stroke="#fff" stroke-width="2"/>
+<rect x="70" y="14" width="62" height="62" fill="#d7f0e0" stroke="#fff" stroke-width="2"/>
+<rect x="132" y="14" width="62" height="62" fill="#fde7bf" stroke="#fff" stroke-width="2"/>
+<rect x="194" y="14" width="62" height="62" fill="#fbd4d5" stroke="#fff" stroke-width="2"/>
+<rect x="256" y="14" width="62" height="62" fill="#fbd4d5" stroke="#fff" stroke-width="2"/>
+<rect x="318" y="14" width="62" height="62" fill="#fbd4d5" stroke="#fff" stroke-width="2"/>
+<text x="62" y="297.0" text-anchor="end" fill="#5b6470">1</text>
+<text x="101.0" y="340" text-anchor="middle" fill="#5b6470">1</text>
+<text x="62" y="235.0" text-anchor="end" fill="#5b6470">2</text>
+<text x="163.0" y="340" text-anchor="middle" fill="#5b6470">2</text>
+<text x="62" y="173.0" text-anchor="end" fill="#5b6470">3</text>
+<text x="225.0" y="340" text-anchor="middle" fill="#5b6470">3</text>
+<text x="62" y="111.0" text-anchor="end" fill="#5b6470">4</text>
+<text x="287.0" y="340" text-anchor="middle" fill="#5b6470">4</text>
+<text x="62" y="49.0" text-anchor="end" fill="#5b6470">5</text>
+<text x="349.0" y="340" text-anchor="middle" fill="#5b6470">5</text>
+<text x="225.0" y="360" text-anchor="middle" font-weight="700" fill="#0b1f44">Impacto →</text>
+<text transform="translate(18 169.0) rotate(-90)" text-anchor="middle" font-weight="700" fill="#0b1f44">Probabilidad →</text>
+<circle cx="273.5" cy="169.0" r="12.5" fill="#0b1f44"/>
+<text x="273.5" y="172.8" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">R1</text>
+<circle cx="300.5" cy="169.0" r="12.5" fill="#0b1f44"/>
+<text x="300.5" y="172.8" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">R5</text>
+<circle cx="225.0" cy="107.0" r="12.5" fill="#0b1f44"/>
+<text x="225.0" y="110.8" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">R2</text>
+<circle cx="349.0" cy="231.0" r="12.5" fill="#0b1f44"/>
+<text x="349.0" y="234.8" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">R3</text>
+<circle cx="211.5" cy="169.0" r="12.5" fill="#0b1f44"/>
+<text x="211.5" y="172.8" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">R4</text>
+<circle cx="238.5" cy="169.0" r="12.5" fill="#0b1f44"/>
+<text x="238.5" y="172.8" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">R6</text>
+<circle cx="163.0" cy="169.0" r="12.5" fill="#0b1f44"/>
+<text x="163.0" y="172.8" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">R7</text>
+<circle cx="163.0" cy="231.0" r="12.5" fill="#0b1f44"/>
+<text x="163.0" y="234.8" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">R8</text>
+<circle cx="287.0" cy="231.0" r="12.5" fill="#0b1f44"/>
+<text x="287.0" y="234.8" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">R9</text>
+<circle cx="225.0" cy="231.0" r="12.5" fill="#0b1f44"/>
+<text x="225.0" y="234.8" text-anchor="middle" fill="#fff" font-size="9.5" font-weight="700">R10</text>
+</svg>

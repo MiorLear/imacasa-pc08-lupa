@@ -1,0 +1,28 @@
+$ curl -i http://127.0.0.1:8000/health
+HTTP/1.1 200 OK
+content-type: application/json
+
+{"status":"ok"}
+
+
+$ curl -i http://127.0.0.1:8000/info
+HTTP/1.1 401 Unauthorized
+www-authenticate: Basic realm="lupa-pc08", charset="UTF-8"
+content-type: application/json
+
+{"detail":"Credenciales requeridas"}
+
+
+$ curl -i -u lupa:{{TOKEN}} http://127.0.0.1:8000/info
+HTTP/1.1 200 OK
+content-type: application/json
+
+{"equipo":"Lupa","estacion":"PC08 Enderezado","version":"0.4.0","modo":"b","mode":"b","modelo":{"nombre":"pc08-modeb","version":"0.1.0","superficie":"parches 64x64 + gradient boosting + cabeza de imagen (pc08-modeb-s-exp3-hgb-rel_relz)","canto":"medición de perfil: flecha del arco y relieve local (perfil-canto-0.2)","vista":"reconocimiento automático superficie/canto (pc08-view-0.1)","datos":{"d
+
+
+$ curl -i -u lupa:{{TOKEN}} -F "file=@samples/superficie_golpe.jpg" http://127.0.0.1:8000/predict
+HTTP/1.1 200 OK
+content-type: application/json
+
+{"verdict":"DEFECTO","confidence":0.7501,"mode":"b","detections":[{"bbox":[608,288,160,128],"score":0.9703},{"bbox":[960,288,128,96],"score":0.9568}],"image_size":[1376,768],"inference_ms":266.7}
+
