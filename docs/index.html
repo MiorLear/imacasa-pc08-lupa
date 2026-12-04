@@ -3,19 +3,390 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Equipo Lupa · IMACASA PC08</title>
-<meta http-equiv="refresh" content="0; url=animacion/">
+<title>Lupa · Inspección visual con IA en PC08 · IMACASA</title>
+<meta name="description" content="Propuesta del Equipo Lupa para IMACASA: cuna de inspección con cámaras en la Estación de Enderezado (PC08). Animación, demo, plan a 6 meses, riesgos, actores, presupuesto y retorno.">
 <style>
-  body { margin: 0; font: 15px/1.5 system-ui, "Segoe UI", sans-serif; background: #f2f2ef; color: #18181a; }
-  main { max-width: 640px; margin: 64px auto; padding: 0 16px; }
-  a { color: #0f6e8c; }
+  :root { --ink:#141a26; --muted:#5b6476; --line:#dbe1ea; --blue:#006fff; --navy:#0b1f44; --purple:#7b4dff; --green:#1f9d55;
+          --soft:#eef4ff; --softp:#f3efff; --bad:#e0353b; --warn:#c77d00; --bg:#f7f8fb; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  a { color: var(--blue); }
+  img { max-width: 100%; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  /* navegación */
+  nav.top { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  nav.top .wrap { display: flex; gap: 18px; align-items: center; height: 54px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  nav.top .wrap::-webkit-scrollbar { display: none; }
+  nav.top b { color: var(--navy); margin-right: 6px; }
+  nav.top a { color: var(--muted); text-decoration: none; font-size: 14px; }
+  nav.top a:hover { color: var(--blue); }
+
+  /* portada */
+  header.hero { position: relative; overflow: hidden; background: #fff; border-bottom: 1px solid var(--line); }
+  header.hero::before { content: ""; position: absolute; right: -120px; top: -120px; width: 340px; height: 340px; border-radius: 50%; background: var(--blue); }
+  header.hero::after { content: ""; position: absolute; left: 0; bottom: 0; width: 70px; height: 70px; background: var(--purple); }
+  header.hero .wrap { position: relative; z-index: 1; padding-top: 34px; padding-bottom: 44px; }
+  @media (max-width: 760px) {
+    header.hero::before { width: 150px; height: 150px; right: -80px; top: -80px; }
+    header.hero::after { width: 36px; height: 36px; }
+    header.hero .wrap { padding-bottom: 52px; }
+  }
+  header.hero img.key { height: 44px; display: block; }
+  .eyebrow { margin: 26px 0 6px; font-size: 12.5px; font-weight: 700; letter-spacing: 1.4px; color: var(--blue); }
+  h1 { margin: 0; font-size: clamp(28px, 4.6vw, 46px); line-height: 1.1; color: var(--navy); max-width: 820px; }
+  .lead { font-size: clamp(16px, 2vw, 19px); color: var(--muted); max-width: 760px; margin: 14px 0 18px; }
+  .team { font-size: 14.5px; color: var(--ink); max-width: 760px; }
+  .team b { color: var(--navy); }
+  .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  .btn { display: inline-block; padding: 10px 16px; border-radius: 8px; background: var(--blue); color: #fff; text-decoration: none; font-weight: 600; font-size: 15px; }
+  .btn.alt { background: #fff; color: var(--navy); border: 1px solid var(--line); }
+
+  /* secciones */
+  section { padding: 42px 0 10px; }
+  h2 { font-size: clamp(22px, 3vw, 30px); color: var(--navy); margin: 0 0 14px; display: flex; align-items: center; gap: 12px; }
+  h2::before { content: ""; width: 7px; height: 32px; background: var(--blue); border-radius: 2px; flex: none; }
+  h3 { font-size: 18px; color: var(--navy); margin: 22px 0 8px; }
+  p { margin: 8px 0 12px; }
+  .muted { color: var(--muted); }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; align-items: start; }
+  .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 18px 0 6px; }
+  .kpi { background: #fff; border: 1px solid var(--line); border-left: 5px solid var(--blue); border-radius: 10px; padding: 14px 16px; }
+  .kpi.p { border-left-color: var(--purple); } .kpi.g { border-left-color: var(--green); }
+  .kpi b { display: block; font-size: 25px; color: var(--navy); line-height: 1.15; }
+  .kpi span { font-size: 14px; color: var(--muted); }
+  .box { background: var(--soft); border-left: 4px solid var(--blue); padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 12px 0; }
+  .box.p { background: var(--softp); border-left-color: var(--purple); }
+  .box.w { background: #fff6e6; border-left-color: var(--warn); }
+  .ok { color: var(--green); font-weight: 700; } .bad { color: var(--bad); font-weight: 700; } .warn { color: var(--warn); font-weight: 700; }
+
+  figure { margin: 0; }
+  figure img { display: block; width: 100%; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }
+
+  /* animación */
+  .frame { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #f2f2ef; }
+  .frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  @media (max-width: 640px) { .frame { aspect-ratio: 3 / 4; } }
+
+  /* plan */
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .step { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .step .m { font-size: 12.5px; font-weight: 700; letter-spacing: 1px; color: var(--blue); }
+  .step h4 { margin: 2px 0 8px; font-size: 18px; color: var(--navy); }
+  .step ul { margin: 0 0 10px; padding-left: 18px; font-size: 15px; }
+  .step li { margin: 3px 0; }
+  .step .who { font-size: 13.5px; color: var(--muted); margin: 0 0 8px; }
+  .step .gate { font-size: 14.5px; background: #fff4e0; border-radius: 8px; padding: 7px 10px; margin: 0; }
+  .step .gate b { color: var(--warn); }
+
+  /* tablas */
+  .tbl { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 10px 0 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; min-width: 560px; }
+  th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  th { background: var(--navy); color: #fff; font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  tr.tot td { background: var(--soft); font-weight: 700; color: var(--navy); }
+  td.n, th.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .lvl { display: inline-block; min-width: 56px; text-align: center; font-size: 12.5px; font-weight: 700; border-radius: 5px; padding: 1px 6px; }
+  .lvl.a { background: #fbd4d5; color: #a3161b; } .lvl.m { background: #fde7bf; color: #8a5300; } .lvl.b { background: #d7f0e0; color: #146c3a; }
+  .rid { display: inline-block; background: var(--navy); color: #fff; border-radius: 10px; font-size: 12px; font-weight: 700; padding: 0 7px; }
+  .src { font-size: 13px; color: var(--muted); }
+
+  /* recursos */
+  .res { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .res a { display: block; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; text-decoration: none; color: var(--ink); }
+  .res a:hover { border-color: var(--blue); }
+  .res a b { display: block; color: var(--navy); margin-bottom: 2px; }
+  .res a span { font-size: 14px; color: var(--muted); }
+  .refs p { font-size: 14px; color: var(--muted); margin: 4px 0; padding-left: 30px; text-indent: -30px; }
+  footer { margin-top: 40px; padding: 26px 0 40px; border-top: 1px solid var(--line); background: #fff; font-size: 14px; color: var(--muted); }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; justify-content: space-between; }
+  footer img { height: 30px; }
 </style>
 </head>
 <body>
-<main>
-  <h1>Equipo Lupa · IMACASA PC08 Enderezado</h1>
-  <p>Redirigiendo a la <a href="animacion/">prueba de concepto animada</a> de la cuna de inspección.</p>
-  <p><a href="https://github.com/MiorLear/imacasa-pc08-lupa">Código y reporte</a></p>
+
+<nav class="top"><div class="wrap">
+  <b>Lupa · PC08</b>
+  <a href="#resumen">Resumen</a>
+  <a href="#animacion">Animación</a>
+  <a href="#demo">Demo</a>
+  <a href="#plan">Plan 6 meses</a>
+  <a href="#ruta">Ruta crítica</a>
+  <a href="#actores">Actores</a>
+  <a href="#riesgos">Riesgos</a>
+  <a href="#presupuesto">Presupuesto</a>
+  <a href="#roi">Retorno</a>
+  <a href="#recursos">Recursos</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <img class="key" src="entrega2/img/marca/key_instituto.png" alt="Key Instituto Kriete de Ingeniería y Ciencias">
+  <p class="eyebrow">INGENIERÍA DE LA INTELIGENCIA ARTIFICIAL · PROPUESTA PARA IMACASA</p>
+  <h1>Inspección visual con IA en la Estación de Enderezado (PC08)</h1>
+  <p class="lead">Una cuna con cámaras junto a cada puesto: el operario apoya la hoja, la pantalla responde <b class="ok">OK</b>, <b class="bad">DEFECTO</b> o <b class="warn">REVISAR</b> con la zona marcada, y cada pieza queda registrada. Esta página reúne todo lo que no cabe en el reporte ejecutivo.</p>
+  <p class="team"><b>Equipo Lupa:</b> Adriana María Castillo Ramírez · Juan Pablo Ramírez Cierra · Marco Vinicio Rosales Mayora · Miguel Ledezma · Diciembre de 2026</p>
+  <div class="btns">
+    <a class="btn" href="#animacion">Ver la animación</a>
+    <a class="btn alt" href="entrega2/Reporte_Detallado_Lupa_PC08.pdf">Reporte detallado (PDF)</a>
+    <a class="btn alt" href="https://github.com/MiorLear/imacasa-pc08-lupa">Código en GitHub</a>
+  </div>
+</div></header>
+
+<main class="wrap">
+
+<section id="resumen">
+  <h2>Resumen para la gerencia</h2>
+  <p>El sistema ya funciona en una demo de extremo a extremo. Pedimos aprobar un <b>piloto en un puesto</b>: cuesta menos de US$10 000, dura 4 meses y responde con datos de la planta si conviene extenderlo a toda la estación.</p>
+  <div class="kpis">
+    <div class="kpi"><b>US$6 500 – 9 800</b><span>Piloto en un puesto, todo incluido</span></div>
+    <div class="kpi"><b>6 meses</b><span>Del primer puesto a PC08 completa, con PC10 y PC12 conectadas</span></div>
+    <div class="kpi p"><b>≈ 15 meses</b><span>Recuperación de la inversión total (escenario base)</span></div>
+    <div class="kpi g"><b>Mes 4</b><span>Única decisión de compra grande, tomada con datos del piloto</span></div>
+  </div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card">
+      <h3 style="margin-top:0">El problema</h3>
+      <p>En Enderezado el operario corrige la forma de la hoja a mano y la calidad se decide a la vista: la hoja se apoya en la mesa de granito, se mira la luz que pasa por debajo y, si hay duda, se mide con galga. Según las cifras compartidas en la visita, se procesan cerca de <b>15 000 machetes al día</b> y alrededor del <b>5 %</b> presenta algún problema<sup>1</sup>: unas <b>750 piezas diarias</b>. Ese control:</p>
+      <ul>
+        <li><b>depende de quién inspecciona</b> y de su turno;</li>
+        <li><b>no deja registro:</b> no se sabe en qué puesto, turno o lote nacen los defectos;</li>
+        <li><b>es reactivo:</b> los problemas aparecen en la estación siguiente o en un reclamo.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">La propuesta</h3>
+      <p>El operario apoya la hoja contra un tope y las fotos se toman solas: una vista superior con luz difusa y rasante para la superficie, y vistas de perfil y canto con contraluz para la forma. En menos de dos segundos una pantalla le muestra el veredicto con la zona sospechosa; las dudas quedan como <b class="warn">REVISAR</b> para el inspector.</p>
+      <p>Cada pieza queda registrada y se consulta en un <b>tablero web</b> por puesto y turno, al que luego se conectan PC10 Montaje y PC12 Inyectado.</p>
+    </div>
+  </div>
+</section>
+
+<section id="animacion">
+  <h2>Animación de la cuna de inspección</h2>
+  <p class="muted">Recorrido interactivo de la prueba de concepto: cómo se coloca la hoja, qué ve cada cámara y cómo llega el veredicto al operario.</p>
+  <div class="frame"><iframe src="animacion/" title="Animación de la cuna de inspección PC08" loading="lazy" allowfullscreen></iframe></div>
+  <div class="btns">
+    <a class="btn" href="animacion/">Abrir en pantalla completa</a>
+    <a class="btn alt" href="animacion/oscuro.html">Versión en modo oscuro</a>
+  </div>
+</section>
+
+<section id="demo">
+  <h2>La demo: así responde el sistema</h2>
+  <p>La demo se construyó con 117 imágenes de referencia porque aún no hay fotos de piezas de IMACASA con luz controlada: <b>prueba el flujo, no la precisión final</b>. En imágenes que nunca vio encontró <b>9 de 12</b> defectos de superficie y <b>4 de 4</b> de forma. La precisión real se mide en el piloto, antes de cualquier compra grande.</p>
+  <div class="grid2">
+    <figure><img src="entrega2/img/panel_defecto.jpg" alt="Tablero con un veredicto DEFECTO" loading="lazy"><figcaption>Tablero: veredicto, zonas, pieza, hora y botón para que Calidad confirme.</figcaption></figure>
+    <figure><img src="entrega2/img/superficie_golpe.jpg" alt="Golpe marcado en la superficie" loading="lazy"><figcaption>Respuesta real del servicio: <b class="bad">DEFECTO</b>, confianza 0,75, en 0,27 s. La caja principal cubre el golpe; la del hombro es una falsa alarma.</figcaption></figure>
+    <figure><img src="entrega2/img/superficie_ok.jpg" alt="Hoja sin defectos" loading="lazy"><figcaption>Hoja sin defectos: <b class="ok">OK</b>, ninguna zona sale de lo normal.</figcaption></figure>
+    <figure><img src="entrega2/img/canto_enconchado.jpg" alt="Canto con enconchado" loading="lazy"><figcaption>Vista de canto: el arco (enconchado) se marca a lo largo del tramo deformado.</figcaption></figure>
+  </div>
+  <div class="box w">
+    <b>Dónde falla hoy y por qué.</b> Lo mostramos porque es lo que el piloto debe corregir.
+    <div class="grid2" style="margin-top:10px">
+      <figure><img src="entrega2/img/falla_superficie_golpe_no_detectado.jpg" alt="Golpe no detectado" loading="lazy"><figcaption><b>Defecto que se escapa:</b> un golpe tenue en una hoja oscura, junto al hombro. Con luz rasante real el golpe proyectaría sombra; en una foto difusa casi desaparece.</figcaption></figure>
+      <figure><img src="entrega2/img/falla_superficie_reflejo_ok.jpg" alt="Falsa alarma por reflejo" loading="lazy"><figcaption><b>Falsa alarma:</b> un reflejo cambia el brillo aparente y se confunde con mal pulido. La cabina cerrada con exposición fija resuelve justamente esto.</figcaption></figure>
+    </div>
+  </div>
+  <h3>El tablero para planta</h3>
+  <div class="grid2">
+    <figure><img src="capturas/02_en_vivo_pc08.png" alt="Vista en vivo de PC08" loading="lazy"><figcaption>Vista en vivo del puesto: veredicto, medida en milímetros y últimas piezas.</figcaption></figure>
+    <figure><img src="capturas/05_tablero.png" alt="Tablero general" loading="lazy"><figcaption>Tablero general de las últimas 24 h: tasa de defectos por estación (PC10 y PC12 con datos simulados).</figcaption></figure>
+    <figure><img src="capturas/09_modo_estacion.png" alt="Modo estación" loading="lazy"><figcaption>Modo estación: pantalla grande para el operario.</figcaption></figure>
+    <figure><img src="capturas/06_historial_desface.png" alt="Historial filtrable" loading="lazy"><figcaption>Historial filtrable por estación, defecto y fecha, con exportación a CSV.</figcaption></figure>
+  </div>
+</section>
+
+<section id="plan">
+  <h2>Pasos para implementarlo en 6 meses</h2>
+  <p>Cada etapa termina en un <b>criterio medible</b>; si no se cumple, se ajusta antes de gastar en la siguiente.</p>
+  <div class="steps">
+    <div class="step"><div class="m">MES 1 · PREPARAR</div><h4>Aprobar, comprar y definir</h4>
+      <p class="who">Gerencia, Compras, Calidad, TI, Mantenimiento</p>
+      <ul><li>Aprobación del piloto y orden de compra la primera semana: la importación es lo que más tarda.</li>
+          <li>Calidad escribe las tolerancias por defecto (cuánto arco o qué tamaño de poro es rechazo).</li>
+          <li>El taller fabrica la cabina; TI habilita red y servidor.</li>
+          <li>Se nombra un responsable interno del sistema.</li></ul>
+      <p class="gate"><b>Listo si:</b> orden emitida y tolerancias firmadas.</p></div>
+    <div class="step"><div class="m">MES 2 · INSTALAR</div><h4>Montar la cuna piloto</h4>
+      <p class="who">Equipo Lupa, Mantenimiento, Producción</p>
+      <ul><li>Montaje y calibración en un puesto; cronometraje del puesto antes del cambio.</li>
+          <li>Captura de 375 piezas buenas (unas 2 horas de trabajo repartidas).</li>
+          <li>Desde aquí, <b>cada pieza rechazada se fotografía</b> antes de reprocesarla.</li></ul>
+      <p class="gate"><b>Listo si:</b> fotos estables entre turnos y colocación repetible (±1 mm).</p></div>
+    <div class="step"><div class="m">MES 3 · PROBAR EN SOMBRA</div><h4>El sistema opina, el inspector decide</h4>
+      <p class="who">Equipo Lupa, Calidad</p>
+      <ul><li>El sistema evalúa cada pieza sin afectar la operación; se comparan sus veredictos con los del inspector.</li>
+          <li>Se calibra la medición de forma (arco, ondulado) en milímetros.</li>
+          <li>Se precotiza la compra para toda la estación.</li></ul>
+      <p class="gate"><b>Listo si:</b> ≤ 2 % de falsas alarmas en piezas buenas y &lt; 1,5 s añadidos por pieza.</p></div>
+    <div class="step"><div class="m">MES 4 · DECIDIR</div><h4>Un puesto en operación</h4>
+      <p class="who">Gerencia, Calidad, Producción</p>
+      <ul><li>El sistema decide en el puesto piloto; las dudas pasan al inspector (REVISAR).</li>
+          <li>Con los datos medidos se recalcula el retorno.</li></ul>
+      <p class="gate"><b>Compuerta:</b> detecta ≥ 90 % de los defectos de prueba por tipo → se aprueba la compra para toda la estación.</p></div>
+    <div class="step"><div class="m">MES 5 · ESCALAR</div><h4>Toda la estación PC08</h4>
+      <p class="who">Compras, Mantenimiento, Equipo Lupa</p>
+      <ul><li>Réplica a los 6–8 puestos<sup>1</sup>, uno a la vez y sin detener la línea.</li>
+          <li>Tablero con tasa de defectos por puesto y turno; primera actualización del modelo con piezas confirmadas.</li></ul>
+      <p class="gate"><b>Listo si:</b> indicadores estables en todos los puestos; &lt; 5 % de veredictos corregidos por Calidad.</p></div>
+    <div class="step"><div class="m">MES 6 · CONECTAR</div><h4>Línea completa y traspaso</h4>
+      <p class="who">TI, supervisores PC10 y PC12, responsable interno</p>
+      <ul><li>PC10 Montaje y PC12 Inyectado se conectan al mismo tablero.</li>
+          <li>Capacitación, manual de operación y traspaso al responsable interno.</li></ul>
+      <p class="gate"><b>Listo si:</b> IMACASA opera y actualiza el sistema sin el equipo.</p></div>
+  </div>
+  <h3>Después del mes 6: cómo se mantiene el modelo</h3>
+  <div class="grid2">
+    <div class="card"><b>Cuándo se reentrena</b>
+      <ul><li>Cada mes, desde el mes 5.</li><li>Cuando hay ≥ 50 piezas nuevas confirmadas de un defecto.</li><li>Cuando cambian las fotos (deriva de datos, PSI &gt; 0,2).</li><li>Cuando Calidad corrige más del 5 % de los veredictos.</li></ul></div>
+    <div class="card"><b>Cómo se cambia sin riesgo</b>
+      <p style="margin-bottom:0">El modelo nuevo corre <b>2 semanas en sombra</b> junto al actual y solo lo reemplaza si detecta ≥ 90 % de los defectos con ≤ 2 % de falsas alarmas. Cada versión queda etiquetada y se puede volver a la anterior en minutos. Cada cambio de código pasa por pruebas automáticas antes de llegar a planta.</p></div>
+  </div>
+</section>
+
+<section id="ruta">
+  <h2>Ruta crítica</h2>
+  <figure><img src="entrega2/img/ruta_critica.svg" alt="Diagrama de Gantt con la ruta crítica"><figcaption>Cronograma por semanas. En rojo, la cadena que define el plazo: si una actividad roja se atrasa una semana, todo el proyecto se atrasa una semana.</figcaption></figure>
+  <div class="grid2" style="margin-top:12px">
+    <p><b>26 semanas sin holgura:</b> aprobación → importación → montaje → piezas buenas → piloto en sombra → compuerta del mes 4 → compra para PC08 → réplica → PC10 y PC12. <b>Las dos importaciones (5 semanas cada una) son lo más frágil.</b> Cabina, servidor y tolerancias tienen holgura.</p>
+    <div class="box p" style="margin:0"><b>Cómo protegemos el plazo:</b> orden de compra en la semana 1; cámara de préstamo del distribuidor; fotografiar rechazos desde el mes 2 (la ampolla es rara y puede volverse crítica); precotizar la compra grande en el mes 3 para emitirla el día de la compuerta.</div>
+  </div>
+</section>
+
+<section id="actores">
+  <h2>Mapa de actores</h2>
+  <div class="grid2">
+    <figure><img src="entrega2/img/mapa_actores.svg" alt="Mapa de actores por interés e influencia"><figcaption>Actores según su interés en el proyecto y su influencia en la decisión.</figcaption></figure>
+    <div class="tbl" style="margin-top:0"><table style="min-width:0">
+      <tr><th style="width:34%">Actor</th><th>Qué necesitamos · cómo lo involucramos</th></tr>
+      <tr><td><b>Gerencia de planta</b><br><span class="src">patrocinador</span></td><td>Aprobar el piloto y la compra del mes 4. Reporte quincenal de una página y la compuerta del mes 4.</td></tr>
+      <tr><td><b>Jefatura de Calidad</b><br><span class="src">dueño del criterio</span></td><td>Tolerancias escritas, un inspector unas horas por semana, confirmar veredictos. Revisión semanal del piloto.</td></tr>
+      <tr><td><b>Jefatura de Producción</b></td><td>Elegir el puesto piloto y proteger el ritmo de la línea. Cronometraje antes y después.</td></tr>
+      <tr><td><b>Operarios de Enderezado</b></td><td>Usar la cuna todos los días. Participan en el diseño del tope y la pantalla; el sistema no los evalúa a ellos.</td></tr>
+      <tr><td><b>Inspectores de calidad</b></td><td>Resolver los REVISAR y etiquetar. El sistema les quita la revisión rutinaria, no el puesto.</td></tr>
+      <tr><td><b>Finanzas y Compras</b></td><td>Cotizar e importar a tiempo (ruta crítica). Presupuesto con fuentes y alternativas.</td></tr>
+      <tr><td><b>TI y Mantenimiento</b></td><td>Red, servidor, respaldo y cuidado de la cuna. Manual de operación en el mes 6.</td></tr>
+      <tr><td><b>Supervisores PC10 / PC12</b></td><td>Validar que el tablero les sirve. Demo en el mes 5.</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section id="riesgos">
+  <h2>Mapa de riesgos</h2>
+  <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
+    <figure style="max-width:460px"><img src="entrega2/img/mapa_riesgos.svg" alt="Matriz de probabilidad e impacto"><figcaption>Probabilidad × impacto (1 = bajo, 5 = alto). Rojo: atender antes de empezar.</figcaption></figure>
+    <div class="box" style="margin:0;align-self:center"><b>Lectura rápida.</b> Los tres riesgos altos son de <b>plazo y adopción</b>, no de tecnología: que la importación se atrase, que la cuna agregue tiempo y los operarios la eviten, y que no se junten a tiempo fotos de defectos raros. Por eso la orden de compra va en la semana 1, los operarios diseñan el tope y cada rechazo se fotografía desde el mes 2.</div>
+  </div>
+  <div class="tbl"><table>
+    <tr><th style="width:6%"></th><th>Riesgo</th><th style="width:10%">Nivel</th><th style="width:40%">Mitigación</th><th style="width:14%">Dueño</th></tr>
+    <tr><td><span class="rid">R1</span></td><td>La importación del equipo se atrasa o encarece (aranceles)</td><td><span class="lvl a">Alto</span></td><td>Orden en la semana 1, cámara de préstamo, marca alternativa precotizada.</td><td>Compras</td></tr>
+    <tr><td><span class="rid">R5</span></td><td>La cuna agrega tiempo y los operarios la evitan</td><td><span class="lvl a">Alto</span></td><td>Disparo automático, análisis en paralelo, cronometraje; operarios en el diseño.</td><td>Producción</td></tr>
+    <tr><td><span class="rid">R2</span></td><td>No se juntan a tiempo defectos raros para la compuerta</td><td><span class="lvl a">Alto</span></td><td>Fotografiar todo rechazo desde el mes 2; la detección de anomalías cubre lo raro.</td><td>Calidad</td></tr>
+    <tr><td><span class="rid">R3</span></td><td>Un defecto pasa sin detectarse y llega al cliente</td><td><span class="lvl m">Medio</span></td><td>Umbral a favor de detectar; dudas a REVISAR; luz rasante para relieve.</td><td>Equipo Lupa</td></tr>
+    <tr><td><span class="rid">R9</span></td><td>El retorno medido en el piloto es menor al esperado</td><td><span class="lvl m">Medio</span></td><td>La compra grande depende de la compuerta del mes 4: se arriesga solo el piloto.</td><td>Gerencia</td></tr>
+    <tr><td><span class="rid">R4</span></td><td>Falsas alarmas por reflejos restan confianza</td><td><span class="lvl m">Medio</span></td><td>Cabina cerrada, exposición fija, calibración por turno.</td><td>Equipo Lupa</td></tr>
+    <tr><td><span class="rid">R6</span></td><td>Las tolerancias no están escritas</td><td><span class="lvl m">Medio</span></td><td>Entregable del mes 1, firmado por Calidad.</td><td>Calidad</td></tr>
+    <tr><td><span class="rid">R10</span></td><td>No queda un responsable interno</td><td><span class="lvl m">Medio</span></td><td>Se nombra en el mes 1 y recibe el traspaso en el mes 6.</td><td>Gerencia</td></tr>
+    <tr><td><span class="rid">R7</span></td><td>Inspectores etiquetan distinto</td><td><span class="lvl m">Medio</span></td><td>Definiciones con fotos; doble revisión del 10 %.</td><td>Calidad</td></tr>
+    <tr><td><span class="rid">R8</span></td><td>Falla la red o la computadora del puesto</td><td><span class="lvl b">Bajo</span></td><td>Veredicto local; la línea sigue y la pieza queda "sin inspeccionar".</td><td>TI</td></tr>
+  </table></div>
+</section>
+
+<section id="presupuesto">
+  <h2>Presupuesto del piloto</h2>
+  <p>Elegimos equipo industrial de gama de entrada y fabricación local de la estructura para mantener el piloto <b>por debajo de US$10 000</b>. Precios de lista públicos en USD (los de euros, convertidos a 1,08–1,17 USD/EUR), consultados en diciembre de 2026; se confirman con cotización de un distribuidor regional.</p>
+  <div class="tbl"><table>
+    <tr><th style="width:22%">Componente</th><th>Especificación de referencia</th><th class="n">Cant.</th><th class="n">USD</th><th>Fuente</th></tr>
+    <tr><td>Cámara superior</td><td>12 MP color, USB3, serie Basler ace U (acA4024)</td><td class="n">1</td><td class="n">520 – 600</td><td>[2]</td></tr>
+    <tr><td>Cámaras de perfil y canto</td><td>12 MP monocromáticas, USB3 (acA4024-29um, €449 c/u)</td><td class="n">2</td><td class="n">980 – 1 100</td><td>[1]</td></tr>
+    <tr><td>Lentes</td><td>12 mm, montura C, 5 MP (US$136–181 c/u)</td><td class="n">3</td><td class="n">410 – 550</td><td>[3][4]</td></tr>
+    <tr><td>Iluminación</td><td>2 barras difusas industriales 300 mm (US$435 c/u) + luz rasante y 2 paneles de contraluz LED genéricos con fuentes de 24 V<sup>2</sup></td><td class="n">—</td><td class="n">1 170 – 1 470</td><td>[5][6]</td></tr>
+    <tr><td>Computadora del puesto</td><td>NVIDIA Jetson Orin Nano Super 8 GB (US$249 de lista; en tiendas hasta ≈ US$550) + SSD</td><td class="n">1</td><td class="n">290 – 600</td><td>[7][8]</td></tr>
+    <tr><td>Estructura</td><td>Cabina, placa mate de referencia, tope en L; fabricada en el taller de IMACASA</td><td class="n">1</td><td class="n">300 – 700</td><td>est.</td></tr>
+    <tr><td>Pantalla y accesorios</td><td>Monitor 22", sensor de presencia, pedal, cables USB3 industriales, UPS</td><td class="n">—</td><td class="n">400 – 700</td><td>est.</td></tr>
+    <tr><td>Servidor de planta</td><td>Mini PC (32 GB, 2 TB) para registro y tablero; US$0 si TI tiene un equipo disponible</td><td class="n">1</td><td class="n">600 – 900</td><td>est.</td></tr>
+    <tr><td>Entrenamiento del modelo</td><td>GPU en la nube por horas, 6 meses (US$50–150 al mes)</td><td class="n">—</td><td class="n">300 – 900</td><td>est.</td></tr>
+    <tr><td>Flete, IVA e imprevistos</td><td>≈ 30 % sobre lo anterior (IVA 13 %, flete y aranceles, 10 % de reserva)</td><td class="n">—</td><td class="n">1 490 – 2 260</td><td></td></tr>
+    <tr class="tot"><td colspan="3">Total del piloto (un puesto)</td><td class="n">6 460 – 9 780</td><td></td></tr>
+  </table></div>
+  <div class="grid2">
+    <div class="box" style="margin:0"><b>Para PC08 completa</b> (mes 5): cada puesto adicional cuesta <b>US$5 300 – 7 400</b> (cámaras, luces, computadora, estructura y accesorios con flete e IVA; el servidor ya existe). Para 5 a 7 puestos más, la estación completa queda en <b>US$33 000 – 62 000</b> incluido el piloto.</div>
+    <div class="box p" style="margin:0"><b>No incluido:</b> horas internas de IMACASA (inspector, mantenimiento, TI) ni el trabajo del equipo. <b>Costo anual de operación:</b> US$2 000 – 3 000 (nube, repuestos, mantenimiento).</div>
+  </div>
+</section>
+
+<section id="roi">
+  <h2>Retorno de la inversión</h2>
+  <p>El beneficio viene de tres fuentes. Las tres dependen de datos que hoy nadie mide, y medirlos es justamente lo que hace el piloto. Por eso presentamos tres escenarios con supuestos explícitos y un punto de equilibrio.</p>
+  <div class="tbl"><table>
+    <tr><th style="width:22%">Fuente de ahorro (anual, 300 días)</th><th>Supuesto (conservador / base / optimista)</th><th class="n">Conservador</th><th class="n">Base</th><th class="n">Optimista</th></tr>
+    <tr><td><b>A. Defectos que ya no llegan al cliente</b></td><td>De las 750 piezas con problema al día<sup>1</sup>, % que hoy escapa: 0,5 / 1 / 2 %. El sistema detecta el 90 %. Costo por escape US$8 / 12 / 15 (reposición, flete y gestión; precio al público de referencia US$16,78 [10])</td><td class="n">8 100</td><td class="n">24 300</td><td class="n">60 750</td></tr>
+    <tr><td><b>B. Tiempo de inspección liberado</b></td><td>0 / 1,5 / 3 puestos de inspección reasignados (en los 3 turnos) a ≈ US$6 400 al año cada uno: salario mínimo de industria US$408,80 [9] más aguinaldo, vacaciones, ISSS y AFP patronales (≈ 30 %)</td><td class="n">0</td><td class="n">9 600</td><td class="n">19 200</td></tr>
+    <tr><td><b>C. Reproceso evitado aguas abajo</b></td><td>Piezas al día que hoy se detectan después de ponerles cacha: 0 / 20 / 40, a US$0,75 / 1,00 de cacha y mano de obra perdidas</td><td class="n">0</td><td class="n">4 500</td><td class="n">12 000</td></tr>
+    <tr class="tot"><td colspan="2">Ahorro anual · menos operación (US$3 000 / 2 500 / 2 000)</td><td class="n">5 100</td><td class="n">35 900</td><td class="n">89 950</td></tr>
+    <tr><td colspan="2">Inversión en PC08 completa</td><td class="n">62 000</td><td class="n">46 000</td><td class="n">33 000</td></tr>
+    <tr class="tot"><td colspan="2">Recuperación de la inversión · retorno a 3 años</td><td class="n">12 años · −75 %</td><td class="n">≈ 15 meses · 134 %</td><td class="n">≈ 4 meses · 718 %</td></tr>
+  </table></div>
+  <div class="grid2">
+    <figure><img src="entrega2/img/roi_flujo.svg" alt="Flujo de caja acumulado por escenario"><figcaption>Flujo acumulado: piloto en los meses 1–2, compra de PC08 completa en el mes 5, ahorro desde el mes 6.</figcaption></figure>
+    <div>
+      <div class="box" style="margin-top:0"><b>Punto de equilibrio.</b> Con los supuestos base de B y C, basta con que hoy se escape al cliente el <b>0,15 % de las piezas con problema</b> (≈ 1 machete al día) para que la estación completa se pague en 3 años.</div>
+      <p><b>Lectura honesta:</b> en el escenario conservador la estación completa <b>no conviene</b>, y el plan lo contempla: la compra grande solo se aprueba si el piloto mide escapes y tiempos que la justifiquen. Lo que se arriesga sin esa evidencia es el piloto, menos de US$10 000.</p>
+      <p><b>Beneficios que no sumamos</b> porque aún no se pueden medir: reputación con clientes de exportación (IMACASA vendió US$25 millones en 2024 [11]), datos para corregir el origen de los defectos y un estándar común entre turnos. Como referencia, el costo de la mala calidad en manufactura suele estimarse en 15–20 % de las ventas [12].</p>
+    </div>
+  </div>
+  <h3>Qué necesitamos de IMACASA</h3>
+  <div class="tbl"><table>
+    <tr><th style="width:24%">Recurso</th><th>Detalle</th><th style="width:14%">Cuándo</th></tr>
+    <tr><td>Aprobación y compra</td><td>Piloto de US$6 500 – 9 800 y un responsable interno del sistema.</td><td>Mes 1</td></tr>
+    <tr><td>Acceso y piezas</td><td>Un puesto de Enderezado con toma eléctrica y red; 375 piezas buenas; fotografiar cada rechazo antes de reprocesarlo.</td><td>Meses 1–4</td></tr>
+    <tr><td>Criterios y datos</td><td>Tolerancias escritas por defecto; confirmación de volumen, % de defectos y número de puestos; costo real de una devolución.</td><td>Mes 1</td></tr>
+    <tr><td>Personas</td><td>Un inspector unas horas por semana; apoyo de mantenimiento y TI.</td><td>Meses 1–6</td></tr>
+  </table></div>
+</section>
+
+<section id="recursos">
+  <h2>Recursos y descargas</h2>
+  <div class="res">
+    <a href="entrega2/Reporte_Detallado_Lupa_PC08.pdf"><b>Reporte detallado (PDF)</b><span>Arquitectura, datos, modelo, pruebas, despliegue y plan completo.</span></a>
+    <a href="animacion/"><b>Animación interactiva</b><span>La cuna de inspección paso a paso, en pantalla completa.</span></a>
+    <a href="https://github.com/MiorLear/imacasa-pc08-lupa"><b>Código fuente</b><span>Servicio de inferencia, tablero, pruebas automáticas y despliegue.</span></a>
+    <a href="reporte/CP1_EquipoLupa_PC08_publico.pdf"><b>Checkpoint 1 (PDF)</b><span>Diagnóstico de la estación y diseño de la cuna.</span></a>
+  </div>
+  <p class="muted" style="margin-top:14px">La demo en vivo del servicio está protegida con credenciales; se entregan por separado a IMACASA y al docente.</p>
+
+  <div class="refs" style="margin-top:22px">
+    <h3>Fuentes</h3>
+    <p class="muted" style="text-indent:0;padding-left:0">Consultadas el 4 de diciembre de 2026; precios de lista sin impuestos.</p>
+    <p>[1] Basler AG, "Basler ace U acA4024-29um", tienda en línea, €449. <a href="https://www.baslerweb.com/en/shop/acA4024-29um/">baslerweb.com</a></p>
+    <p>[2] Basler AG, "Basler ace U acA4024-8gc", tienda en línea, €479 (misma serie y sensor). <a href="https://www.baslerweb.com/en/shop/acA4024-8gc/">baslerweb.com</a></p>
+    <p>[3] Machine Vision Store, "Basler C23-1224-5M, lente 12 mm 5 MP", US$136. <a href="https://machinevisionstore.com/Catalog/details/16833">machinevisionstore.com</a></p>
+    <p>[4] Newegg, "Computar M1214-MP2, 12 mm montura C", US$181,35. <a href="https://www.newegg.com/computar-ganz-m1214-mp2/p/0XR-005A-00047">newegg.com</a></p>
+    <p>[5] Edmund Optics, "300mm White EuroBrite Linear Array", US$435. <a href="https://www.edmundoptics.com/p/300mm-white-eurobrite-linear-array/3139/">edmundoptics.com</a></p>
+    <p>[6] Edmund Optics, "White 100 x 100mm MBL Backlight", US$1 335 (alternativa industrial al panel genérico). <a href="https://www.edmundoptics.com/p/white-100-x-100mm-white-mbl-backlight/56759/">edmundoptics.com</a></p>
+    <p>[7] NVIDIA, "NVIDIA Unveils Its Most Affordable Generative AI Supercomputer", dic. 2024 (Jetson Orin Nano Super, US$249). <a href="https://blogs.nvidia.com/?p=76556">blogs.nvidia.com</a></p>
+    <p>[8] SparkFun, "NVIDIA Jetson Orin Nano Super Developer Kit", US$249, con aviso de ajustes por aranceles. <a href="https://www.sparkfun.com/products/22098">sparkfun.com</a></p>
+    <p>[9] El Diario de Hoy, "El Salvador sube salario mínimo a $408.80", 2025 (industria, comercio y servicios, vigente desde el 1 de junio de 2025). elsalvador.com</p>
+    <p>[10] Walmart.com, "IMACASA Machete 648, 22" Polished W/Groove Blade", US$16,78 (precio al público en EE. UU.).</p>
+    <p>[11] Diario El Mundo, "Coexport reconoce a nueve empresas pioneras en las exportaciones salvadoreñas", 2025. diario.elmundo.sv</p>
+    <p>[12] ReliaMag, "The Real Cost of Poor Quality: Scrap, Rework, and Returns", 2026, citando a la American Society for Quality. reliamag.com</p>
+    <h3>Notas</h3>
+    <p><sup>1</sup> Cifras comunicadas verbalmente durante la visita a planta y consolidadas entre los grupos asignados a PC08; pendientes de confirmar por escrito con IMACASA.</p>
+    <p><sup>2</sup> Los paneles de contraluz industriales cuestan desde US$1 335 [6]; para el piloto basta un panel LED difuso genérico y se cambia solo si la medición de forma lo requiere. "est.": estimación del equipo, sujeta a cotización local. Las imágenes de la demo son de referencia, generadas para la prueba; no son piezas de IMACASA.</p>
+  </div>
+</section>
+
 </main>
+
+<footer><div class="wrap">
+  <span>Equipo Lupa · Ingeniería de la Inteligencia Artificial · Key Instituto Kriete de Ingeniería y Ciencias · 2026</span>
+  <img src="entrega2/img/marca/do_generation.png" alt="Do Generation">
+</div></footer>
+
 </body>
 </html>

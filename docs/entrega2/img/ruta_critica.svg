@@ -1,0 +1,89 @@
+<svg viewBox="0 0 1000 388" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif" font-size="11">
+<rect width="1000" height="388" fill="#fff"/>
+<rect x="345.0" y="18" width="106.2" height="324" fill="#eef4ff"/>
+<text x="398.1" y="33" text-anchor="middle" font-weight="700" fill="#0b1f44">Mes 1</text>
+<rect x="451.2" y="18" width="106.2" height="324" fill="#fff"/>
+<text x="504.2" y="33" text-anchor="middle" font-weight="700" fill="#0b1f44">Mes 2</text>
+<rect x="557.3" y="18" width="106.2" height="324" fill="#eef4ff"/>
+<text x="610.4" y="33" text-anchor="middle" font-weight="700" fill="#0b1f44">Mes 3</text>
+<rect x="663.5" y="18" width="106.2" height="324" fill="#fff"/>
+<text x="716.6" y="33" text-anchor="middle" font-weight="700" fill="#0b1f44">Mes 4</text>
+<rect x="769.7" y="18" width="106.2" height="324" fill="#eef4ff"/>
+<text x="822.8" y="33" text-anchor="middle" font-weight="700" fill="#0b1f44">Mes 5</text>
+<rect x="875.8" y="18" width="106.2" height="324" fill="#fff"/>
+<text x="928.9" y="33" text-anchor="middle" font-weight="700" fill="#0b1f44">Mes 6</text>
+<text x="8" y="33" font-weight="700" fill="#0b1f44">Actividad</text>
+<text x="337" y="33" text-anchor="end" font-weight="700" fill="#0b1f44">Responsable</text>
+<text x="8" y="56" font-weight="600" fill="#16191d">Aprobación del piloto y orden de compra</text>
+<text x="337" y="56" text-anchor="end" fill="#5b6470" font-size="9.5">Gerencia · Compras</text>
+<line x1="8" y1="61" x2="992" y2="61" stroke="#d5dbe1" stroke-width=".6"/>
+<rect x="345.0" y="45" width="49.0" height="14" rx="4" fill="#e0353b"/>
+<text x="8" y="76" font-weight="600" fill="#16191d">Importación de cámaras, lentes, luces y edge</text>
+<text x="337" y="76" text-anchor="end" fill="#5b6470" font-size="9.5">Compras</text>
+<line x1="8" y1="81" x2="992" y2="81" stroke="#d5dbe1" stroke-width=".6"/>
+<rect x="394.0" y="65" width="122.5" height="14" rx="4" fill="#e0353b"/>
+<text x="8" y="96" fill="#16191d">Cabina fabricada en el taller de IMACASA</text>
+<text x="337" y="96" text-anchor="end" fill="#5b6470" font-size="9.5">Mantenimiento</text>
+<line x1="8" y1="101" x2="992" y2="101" stroke="#d5dbe1" stroke-width=".6"/>
+<rect x="394.0" y="85" width="98.0" height="14" rx="4" fill="#8fb8ff"/>
+<text x="8" y="116" fill="#16191d">Tolerancias escritas por defecto</text>
+<text x="337" y="116" text-anchor="end" fill="#5b6470" font-size="9.5">Calidad</text>
+<line x1="8" y1="121" x2="992" y2="121" stroke="#d5dbe1" stroke-width=".6"/>
+<rect x="345.0" y="105" width="98.0" height="14" rx="4" fill="#8fb8ff"/>
+<text x="8" y="136" fill="#16191d">Servidor, red y tablero en planta</text>
+<text x="337" y="136" text-anchor="end" fill="#5b6470" font-size="9.5">TI · Lupa</text>
+<line x1="8" y1="141" x2="992" y2="141" stroke="#d5dbe1" stroke-width=".6"/>
+<rect x="418.5" y="125" width="98.0" height="14" rx="4" fill="#8fb8ff"/>
+<text x="8" y="156" font-weight="600" fill="#16191d">Montaje, calibración y cronometraje base</text>
+<text x="337" y="156" text-anchor="end" fill="#5b6470" font-size="9.5">Lupa · Mantenimiento</text>
+<line x1="8" y1="161" x2="992" y2="161" stroke="#d5dbe1" stroke-width=".6"/>
+<rect x="516.5" y="145" width="49.0" height="14" rx="4" fill="#e0353b"/>
+<text x="8" y="176" font-weight="600" fill="#16191d">Captura de 375 piezas OK</text>
+<text x="337" y="176" text-anchor="end" fill="#5b6470" font-size="9.5">Producción · Lupa</text>
+<line x1="8" y1="181" x2="992" y2="181" stroke="#d5dbe1" stroke-width=".6"/>
+<rect x="565.5" y="165" width="49.0" height="14" rx="4" fill="#e0353b"/>
+<text x="8" y="196" fill="#16191d">Fotografiar cada rechazo (≈ 940 con defecto)</text>
+<text x="337" y="196" text-anchor="end" fill="#5b6470" font-size="9.5">Calidad</text>
+<line x1="8" y1="201" x2="992" y2="201" stroke="#d5dbe1" stroke-width=".6"/>
+<rect x="516.5" y="185" width="367.5" height="14" rx="4" fill="#7b4dff" fill-opacity=".85"/>
+<text x="8" y="216" font-weight="600" fill="#16191d">Modelo de anomalías y piloto en sombra</text>
+<text x="337" y="216" text-anchor="end" fill="#5b6470" font-size="9.5">Lupa · Calidad</text>
+<line x1="8" y1="221" x2="992" y2="221" stroke="#d5dbe1" stroke-width=".6"/>
+<rect x="614.5" y="205" width="122.5" height="14" rx="4" fill="#e0353b"/>
+<text x="8" y="236" fill="#16191d">Medición de forma y estudio de repetibilidad</text>
+<text x="337" y="236" text-anchor="end" fill="#5b6470" font-size="9.5">Lupa · Calidad</text>
+<line x1="8" y1="241" x2="992" y2="241" stroke="#d5dbe1" stroke-width=".6"/>
+<rect x="614.5" y="225" width="98.0" height="14" rx="4" fill="#8fb8ff"/>
+<text x="8" y="256" font-weight="600" fill="#16191d">Compuerta del piloto (decisión de compra)</text>
+<text x="337" y="256" text-anchor="end" fill="#5b6470" font-size="9.5">Gerencia · Calidad</text>
+<line x1="8" y1="261" x2="992" y2="261" stroke="#d5dbe1" stroke-width=".6"/>
+<path d="M737.0,243 L746.0,252 L737.0,261 L728.0,252 Z" fill="#e0353b"/>
+<text x="8" y="276" fill="#16191d">Un puesto decide; clasificador por tipo</text>
+<text x="337" y="276" text-anchor="end" fill="#5b6470" font-size="9.5">Lupa · Producción</text>
+<line x1="8" y1="281" x2="992" y2="281" stroke="#d5dbe1" stroke-width=".6"/>
+<rect x="737.0" y="265" width="98.0" height="14" rx="4" fill="#8fb8ff"/>
+<text x="8" y="296" font-weight="600" fill="#16191d">Compra e importación para PC08 completa</text>
+<text x="337" y="296" text-anchor="end" fill="#5b6470" font-size="9.5">Gerencia · Compras</text>
+<line x1="8" y1="301" x2="992" y2="301" stroke="#d5dbe1" stroke-width=".6"/>
+<rect x="737.0" y="285" width="122.5" height="14" rx="4" fill="#e0353b"/>
+<text x="8" y="316" font-weight="600" fill="#16191d">Réplica a los 6–8 puestos (sin detener la línea)</text>
+<text x="337" y="316" text-anchor="end" fill="#5b6470" font-size="9.5">Lupa · Mantenimiento</text>
+<line x1="8" y1="321" x2="992" y2="321" stroke="#d5dbe1" stroke-width=".6"/>
+<rect x="859.5" y="305" width="73.5" height="14" rx="4" fill="#e0353b"/>
+<text x="8" y="336" font-weight="600" fill="#16191d">PC10 y PC12 al tablero; capacitación y traspaso</text>
+<text x="337" y="336" text-anchor="end" fill="#5b6470" font-size="9.5">Lupa · TI · Producción</text>
+<line x1="8" y1="341" x2="992" y2="341" stroke="#d5dbe1" stroke-width=".6"/>
+<rect x="933.0" y="325" width="49.0" height="14" rx="4" fill="#e0353b"/>
+<path d="M394.0,52.0 C404.0,52.0 382.0,72.0 392.0,72.0" fill="none" stroke="#e0353b" stroke-width="1.3" stroke-dasharray="3 2"/>
+<path d="M516.5,72.0 C526.5,72.0 504.5,152.0 514.5,152.0" fill="none" stroke="#e0353b" stroke-width="1.3" stroke-dasharray="3 2"/>
+<path d="M565.5,152.0 C575.5,152.0 553.5,172.0 563.5,172.0" fill="none" stroke="#e0353b" stroke-width="1.3" stroke-dasharray="3 2"/>
+<path d="M614.5,172.0 C624.5,172.0 602.5,212.0 612.5,212.0" fill="none" stroke="#e0353b" stroke-width="1.3" stroke-dasharray="3 2"/>
+<path d="M737.0,212.0 C747.0,212.0 725.0,252.0 735.0,252.0" fill="none" stroke="#e0353b" stroke-width="1.3" stroke-dasharray="3 2"/>
+<path d="M737.0,252.0 C747.0,252.0 725.0,292.0 735.0,292.0" fill="none" stroke="#e0353b" stroke-width="1.3" stroke-dasharray="3 2"/>
+<path d="M859.5,292.0 C869.5,292.0 847.5,312.0 857.5,312.0" fill="none" stroke="#e0353b" stroke-width="1.3" stroke-dasharray="3 2"/>
+<path d="M933.0,312.0 C943.0,312.0 921.0,332.0 931.0,332.0" fill="none" stroke="#e0353b" stroke-width="1.3" stroke-dasharray="3 2"/>
+<rect x="8" y="360" width="22" height="11" rx="3" fill="#e0353b"/><text x="36" y="370" fill="#5b6470">Ruta crítica (26 semanas, sin holgura)</text>
+<rect x="289.79999999999995" y="360" width="22" height="11" rx="3" fill="#8fb8ff"/><text x="317.79999999999995" y="370" fill="#5b6470">Con holgura</text>
+<rect x="406.9" y="360" width="22" height="11" rx="3" fill="#7b4dff"/><text x="434.9" y="370" fill="#5b6470">Recolección de defectos (casi crítica)</text>
+<path d="M696.6999999999999,365 l7,-7 l7,7 l-7,7 Z" fill="#e0353b"/><text x="710.6999999999999" y="370" fill="#5b6470">Hito de decisión</text>
+</svg>
