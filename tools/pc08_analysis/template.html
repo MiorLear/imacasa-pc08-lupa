@@ -1,0 +1,1043 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Lupa · Exploración real de superficie PC08</title>
+    <style>
+      :root {
+        --ink: #213237;
+        --muted: #62757a;
+        --bg: #eff3f3;
+        --line: #d7e1e2;
+        --orange: #b94725;
+        --dark: #19282d;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--bg);
+        font:
+          16px/1.55 "Segoe UI",
+          sans-serif;
+      }
+      h1,
+      h2,
+      h3 {
+        font-family: "Bahnschrift", "Segoe UI", sans-serif;
+        line-height: 1.18;
+      }
+      h1 {
+        font-size: clamp(34px, 4vw, 57px);
+        max-width: 850px;
+        margin: 18px 0;
+      }
+      h2 {
+        font-size: 25px;
+        margin: 0 0 14px;
+      }
+      h3 {
+        font-size: 19px;
+        margin: 0 0 10px;
+      }
+      p {
+        margin-top: 0;
+      }
+      header {
+        background: var(--dark);
+        color: #f4f9f9;
+        padding: 19px max(25px, calc((100vw - 1340px) / 2));
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        font-size: 14px;
+      }
+      header strong {
+        letter-spacing: 1.8px;
+      }
+      header span {
+        color: #c4d4d8;
+      }
+      .privacy {
+        background: #f7e9dc;
+        color: #784524;
+        padding: 11px 25px;
+        text-align: center;
+        font-size: 13px;
+      }
+      .wrap {
+        max-width: 1390px;
+        margin: auto;
+        padding: 35px 25px 55px;
+      }
+      .eyebrow {
+        font-size: 12px;
+        letter-spacing: 1.7px;
+        text-transform: uppercase;
+        color: var(--orange);
+        font-weight: 700;
+      }
+      .lede {
+        max-width: 950px;
+        color: var(--muted);
+        font-size: 17px;
+        line-height: 1.75;
+      }
+      .facts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 26px 0 35px;
+      }
+      .fact {
+        padding: 14px 19px;
+        border: 1px solid var(--line);
+        background: #fff;
+        border-radius: 8px;
+        min-width: 200px;
+      }
+      .fact strong {
+        display: block;
+        font-size: 23px;
+        font-family: "Bahnschrift", "Segoe UI", sans-serif;
+        margin-bottom: 3px;
+      }
+      .fact span {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .panel {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 24px;
+        margin-bottom: 25px;
+        min-width: 0;
+      }
+      .section-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 25px;
+        margin-bottom: 20px;
+      }
+      .section-head p {
+        max-width: 850px;
+        color: var(--muted);
+        font-size: 14px;
+        margin-bottom: 0;
+      }
+      .tag {
+        display: inline-block;
+        color: var(--orange);
+        background: #f8e9e1;
+        padding: 6px 10px;
+        border-radius: 5px;
+        font-size: 11px;
+        letter-spacing: 0.7px;
+        white-space: nowrap;
+      }
+      .steps {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 18px;
+      }
+      .step {
+        min-width: 0;
+      }
+      figure {
+        margin: 0;
+      }
+      .step img {
+        width: 100%;
+        height: 170px;
+        object-fit: contain;
+        background: #19282d;
+        border-radius: 7px;
+      }
+      .step figcaption {
+        font-size: 13px;
+        color: var(--muted);
+        margin-top: 10px;
+        line-height: 1.6;
+      }
+      .step b {
+        display: block;
+        color: var(--ink);
+        font-size: 15px;
+        margin-bottom: 5px;
+      }
+      .controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: end;
+        gap: 18px;
+        margin: 22px 0 15px;
+        flex-wrap: wrap;
+      }
+      label {
+        display: grid;
+        gap: 7px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      select,
+      button {
+        font: inherit;
+        border: 1px solid #b6c8cd;
+        background: white;
+        color: var(--ink);
+        border-radius: 6px;
+        padding: 9px 13px;
+        min-height: 42px;
+      }
+      select {
+        min-width: 280px;
+        max-width: 100%;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:hover {
+        background: #f5f8f8;
+      }
+      button[aria-pressed="true"] {
+        background: #f8e9e1;
+        color: var(--orange);
+        border-color: #ce987e;
+      }
+      :focus-visible {
+        outline: 3px solid #dd835a;
+        outline-offset: 3px;
+      }
+      .compare {
+        position: relative;
+        background: #182226;
+        min-height: 255px;
+        overflow: hidden;
+        border-radius: 8px;
+        isolation: isolate;
+      }
+      .compare > img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .compare .after {
+        clip-path: inset(0 50% 0 0);
+      }
+      .divider {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 50%;
+        border-left: 2px solid #f9b27c;
+        pointer-events: none;
+      }
+      .divider::after {
+        content: "↔";
+        position: absolute;
+        top: 50%;
+        left: -18px;
+        background: #f9b27c;
+        color: #233238;
+        border-radius: 50%;
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        transform: translateY(-50%);
+        font-weight: 700;
+      }
+      .compare-label {
+        position: absolute;
+        top: 14px;
+        z-index: 2;
+        background: #102027dc;
+        border: 1px solid #718a9455;
+        color: #f0f4f6;
+        border-radius: 4px;
+        padding: 5px 8px;
+        font-size: 12px;
+      }
+      .compare-label.left {
+        left: 14px;
+      }
+      .compare-label.right {
+        right: 14px;
+      }
+      .slider {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 15px 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .slider input {
+        flex: 1;
+        accent-color: var(--orange);
+        min-width: 0;
+      }
+      .filter-info {
+        border-top: 1px solid var(--line);
+        padding-top: 17px;
+      }
+      .filter-info p {
+        font-size: 14px;
+        color: var(--muted);
+        margin: 8px 0 0;
+      }
+      .parameter {
+        display: inline-block;
+        margin: 10px 8px 0 0;
+        padding: 4px 8px;
+        border-radius: 4px;
+        background: #edf2f2;
+        font-size: 12px;
+        color: #4c646a;
+      }
+      .pixel-view .compare img,
+      .pixel-view .patch-grid img {
+        image-rendering: pixelated;
+      }
+      .patch-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin: 18px 0;
+      }
+      .patch-toolbar strong {
+        font-size: 14px;
+        color: var(--muted);
+        font-weight: 500;
+        margin-right: 8px;
+      }
+      .patch-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 13px;
+      }
+      .patch-grid img {
+        width: 100%;
+        aspect-ratio: 2/1;
+        object-fit: contain;
+        background: #19282d;
+        border-radius: 5px;
+        cursor: zoom-in;
+      }
+      .patch-grid figcaption {
+        font-size: 13px;
+        margin: 8px 0;
+        color: var(--muted);
+      }
+      .patch-map {
+        width: 100%;
+        max-height: 220px;
+        object-fit: contain;
+        background: #19282d;
+        border-radius: 7px;
+        margin-top: 20px;
+      }
+      .note {
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.7;
+        margin: 12px 0 0;
+      }
+      .findings {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+      }
+      .finding {
+        border-left: 3px solid #72958c;
+        padding: 3px 0 3px 18px;
+      }
+      .finding.warn {
+        border-color: #ce8357;
+      }
+      .finding p {
+        color: var(--muted);
+        font-size: 14px;
+        margin-bottom: 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 14px 12px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+      }
+      th {
+        background: #f2f5f5;
+        font-weight: 600;
+      }
+      .table-scroll {
+        overflow-x: auto;
+      }
+      .limits {
+        padding: 20px 24px;
+        border: 1px solid #e1c8b1;
+        border-radius: 8px;
+        background: #faf1e8;
+        color: #765136;
+        font-size: 14px;
+        margin-top: 25px;
+      }
+      .limits strong {
+        display: block;
+        margin-bottom: 7px;
+      }
+      .limits p {
+        margin-bottom: 0;
+      }
+      .downloads {
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+        margin: 20px 0 0;
+      }
+      a {
+        color: var(--orange);
+      }
+      footer {
+        font-size: 12px;
+        color: var(--muted);
+        padding-top: 22px;
+        border-top: 1px solid var(--line);
+        margin-top: 30px;
+      }
+      dialog {
+        width: min(950px, 92vw);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 20px;
+      }
+      dialog::backdrop {
+        background: #12242bbd;
+      }
+      dialog img {
+        display: block;
+        width: 100%;
+        image-rendering: pixelated;
+        max-height: 70vh;
+        object-fit: contain;
+        background: #19282d;
+      }
+      dialog .close-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        align-items: center;
+        margin-bottom: 15px;
+      }
+      dialog h3 {
+        margin: 0;
+      }
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+      }
+      @media (max-width: 950px) {
+        .steps {
+          grid-template-columns: 1fr;
+        }
+        .step img {
+          height: 180px;
+        }
+        .patch-grid {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        .findings {
+          grid-template-columns: 1fr;
+        }
+        .compare {
+          min-height: 190px;
+        }
+      }
+      @media (max-width: 560px) {
+        header {
+          padding: 17px 20px;
+          font-size: 12px;
+        }
+        .privacy {
+          text-align: left;
+          padding: 12px 20px;
+        }
+        .wrap {
+          padding: 25px 16px;
+        }
+        .panel {
+          padding: 18px;
+        }
+        .section-head {
+          display: block;
+        }
+        .tag {
+          margin-top: 12px;
+        }
+        .facts {
+          gap: 9px;
+        }
+        .fact {
+          min-width: 0;
+          flex: 1 1 calc(50% - 9px);
+          padding: 12px;
+        }
+        .fact strong {
+          font-size: 19px;
+        }
+        .fact span {
+          font-size: 12px;
+        }
+        .lede {
+          font-size: 15px;
+        }
+        .patch-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .compare {
+          min-height: 170px;
+        }
+        .compare-label {
+          font-size: 10px;
+          max-width: 46%;
+        }
+        select {
+          min-width: 0;
+          width: 100%;
+        }
+        .controls > label {
+          width: 100%;
+        }
+        .slider {
+          gap: 8px;
+          font-size: 11px;
+        }
+        .controls {
+          align-items: stretch;
+        }
+        .table-scroll table {
+          min-width: 650px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong>LUPA / LABORATORIO PC08</strong><span>Equipo Lupa · IMACASA</span>
+    </header>
+    <div class="privacy">
+      Material local de trabajo · fotografía privada de la visita · sin
+      entrenamiento ni diagnóstico automático
+    </div>
+    <main class="wrap">
+      <p class="eyebrow">
+        Una fotografía real. Distintas formas de observarla.
+      </p>
+      <h1>Aislar la hoja ayuda.<br />El reflejo permanece.</h1>
+      <p class="lede">
+        Probamos el preprocesamiento sobre <strong id="source-name"></strong>,
+        una toma de la visita con la superficie de una hoja visible sobre el
+        granito. La selección es manual: aquí evaluamos qué muestran los
+        filtros, sin atribuirles capacidad de reconocer los defectos.
+      </p>
+      <div class="facts">
+        <div class="fact">
+          <strong id="source-resolution"></strong
+          ><span>Resolución de la fotografía</span>
+        </div>
+        <div class="fact">
+          <strong id="surface-fraction"></strong
+          ><span>De los píxeles pertenecen a la ROI manual</span>
+        </div>
+        <div class="fact">
+          <strong id="bright-fraction"></strong
+          ><span>Del interior supera gris 235</span>
+        </div>
+        <div class="fact">
+          <strong>Sin etiqueta QA</strong
+          ><span>No hay veredicto OK / Defecto</span>
+        </div>
+      </div>
+      <section class="panel" aria-labelledby="selection-heading">
+        <div class="section-head">
+          <div>
+            <h2 id="selection-heading">
+              Primero, separar superficie y contexto.
+            </h2>
+            <p>
+              Se utiliza un polígono manual aproximado de la hoja superior. Se
+              excluye la espiga y se reserva un margen interior para evitar que
+              el borde de la máscara genere respuestas artificiales.
+            </p>
+          </div>
+          <span class="tag">SELECCIÓN MANUAL</span>
+        </div>
+        <div class="steps">
+          <figure class="step">
+            <img
+              src="assets/contexto.png"
+              alt="Recorte original de la fotografía, con la hoja y su entorno inmediato"
+            />
+            <figcaption>
+              <b>Recorte de contexto</b>Granito, objetos cercanos, sombras y
+              otras hojas compiten visualmente con la superficie.
+            </figcaption>
+          </figure>
+          <figure class="step">
+            <img
+              src="assets/seleccion.png"
+              alt="Polígono manual de la superficie visible superpuesto al recorte"
+            />
+            <figcaption>
+              <b>Región elegida</b>El verde representa la selección manual
+              aproximada. No es una máscara de defecto ni una segmentación
+              aprendida.
+            </figcaption>
+          </figure>
+          <figure class="step">
+            <img
+              src="assets/interior.png"
+              alt="Máscara interior blanca usada para calcular estadísticas y visualizar filtros"
+            />
+            <figcaption>
+              <b>Interior analizado</b>Margen excluido:
+              <span id="margin"></span> píxeles desde la selección. La geometría
+              y el borde necesitan otro análisis.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="comparison-heading">
+        <div class="section-head">
+          <div>
+            <h2 id="comparison-heading">
+              Comparar antes de decidir qué entrenar.
+            </h2>
+            <p>
+              Selecciona un procesamiento y mueve el divisor. Los filtros se
+              calculan sobre el recorte original; la rotación rígida se aplica
+              después, solo para facilitar la comparación.
+            </p>
+          </div>
+          <span class="tag">SIN CORREGIR LA FORMA</span>
+        </div>
+        <div class="controls">
+          <label
+            >Procesamiento<select
+              id="filter"
+              aria-label="Procesamiento"
+            ></select></label
+          ><button id="pixel-mode" aria-pressed="false">Vista de píxeles</button
+          ><a id="download-current" href="assets/clahe.png" download
+            >Descargar esta vista</a
+          >
+        </div>
+        <div class="compare" id="compare">
+          <img
+            src="assets/original.png"
+            alt="Superficie original aislada, sin modificación de color"
+          /><img
+            class="after"
+            id="processed"
+            src="assets/clahe.png"
+            alt="Procesamiento seleccionado de la misma superficie"
+          /><span class="compare-label left" id="left-label">Procesada</span
+          ><span class="compare-label right">Original aislada</span>
+          <div class="divider" id="divider"></div>
+        </div>
+        <label class="slider"
+          ><span>Original</span
+          ><input
+            type="range"
+            id="split"
+            min="0"
+            max="100"
+            value="50"
+            aria-label="Proporción de la vista procesada"
+          /><span>Procesada</span></label
+        >
+        <div class="filter-info" aria-live="polite">
+          <h3 id="filter-title"></h3>
+          <p id="filter-description"></p>
+          <div id="parameters"></div>
+        </div>
+        <p class="note">
+          Las intensidades de black-hat, top-hat y Sobel se ajustan para
+          visualización utilizando el percentil 99.5 de su respuesta en el
+          interior. Una respuesta brillante no representa confianza,
+          probabilidad ni una clase de defecto.
+        </p>
+      </section>
+      <section class="panel" aria-labelledby="patch-heading">
+        <div class="section-head">
+          <div>
+            <h2 id="patch-heading">Conservar el detalle, parche por parche.</h2>
+            <p>
+              Estos recortes proceden de los píxeles originales, sin rotación ni
+              interpolación. Son tres regiones de una misma fotografía; no
+              equivalen a tres piezas ni a tres ejemplos independientes.
+            </p>
+          </div>
+          <span class="tag">256 × 128 PX NATIVOS</span>
+        </div>
+        <div class="patch-toolbar" id="patch-buttons">
+          <strong>Región de la hoja</strong>
+        </div>
+        <div class="patch-grid" id="patch-grid"></div>
+        <p class="note" id="patch-description"></p>
+        <img
+          class="patch-map"
+          src="assets/parches-contexto.png"
+          alt="Ubicación de los parches A, B y C sobre el recorte original"
+        />
+        <p class="note">
+          Los parches se muestran completos, incluido cualquier píxel fuera de
+          la máscara interior. Su cobertura se informa explícitamente; antes de
+          entrenar habría que definir una regla de máscara o relleno
+          consistente.
+        </p>
+      </section>
+      <section class="panel" aria-labelledby="findings-heading">
+        <div class="section-head">
+          <div>
+            <h2 id="findings-heading">Lo que demuestra esta prueba.</h2>
+            <p>
+              Observaciones de preprocesamiento; ninguna ha sido validada como
+              defecto de fabricación.
+            </p>
+          </div>
+        </div>
+        <div class="findings">
+          <article class="finding">
+            <h3>El fondo deja de dominar.</h3>
+            <p id="finding-mask"></p>
+          </article>
+          <article class="finding">
+            <h3>La textura se vuelve más evidente.</h3>
+            <p>
+              CLAHE y paso alto permiten explorar vetas y variaciones locales.
+              Black-hat y top-hat responden a detalles oscuros y brillantes,
+              incluidos detalles normales o ruido.
+            </p>
+          </article>
+          <article class="finding warn">
+            <h3>El brillo exige revisar la captura.</h3>
+            <p id="finding-glare"></p>
+          </article>
+          <article class="finding warn">
+            <h3>La vista no prueba la geometría.</h3>
+            <p>
+              Una fotografía oblicua de hojas apiladas no permite confirmar
+              ondulado, enconchado o torcido ni medirlos en milímetros. Faltan
+              vistas adecuadas y calibración.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="scope-heading">
+        <div class="section-head">
+          <div>
+            <h2 id="scope-heading">
+              Nuestros defectos siguen siendo el objetivo.
+            </h2>
+            <p>
+              Una respuesta de filtro es una señal candidata; su significado
+              requiere ejemplos, criterios y confirmación de calidad.
+            </p>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Defecto PC08</th>
+                <th>Qué exploramos aquí</th>
+                <th>Qué falta para identificarlo</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Golpes y huellas</td>
+                <td>Contraste y alteración de textura</td>
+                <td>
+                  Distinguir relieve, reflexión y pulido aceptable con QA y
+                  captura controlada
+                </td>
+              </tr>
+              <tr>
+                <td>Poros</td>
+                <td>Respuestas puntuales oscuras o brillantes</td>
+                <td>
+                  Resolución y escala verificadas; ejemplos que los diferencien
+                  de ruido o partículas
+                </td>
+              </tr>
+              <tr>
+                <td>Mal pulido</td>
+                <td>Variación de las vetas y textura</td>
+                <td>
+                  Referencia de acabado aceptable y etiqueta del inspector
+                </td>
+              </tr>
+              <tr>
+                <td>Hoja ampollada</td>
+                <td>Variaciones locales de imagen</td>
+                <td>
+                  Evidencia de relieve con iluminación adecuada; el filtro no
+                  mide altura
+                </td>
+              </tr>
+              <tr>
+                <td>Hoja quemada</td>
+                <td>Se conserva RGB como referencia</td>
+                <td>
+                  Control de color e iluminación; no confundir reflejo o sombra
+                  con cambio de color real
+                </td>
+              </tr>
+              <tr>
+                <td>Ondulado del lomo, enconchado y torcido</td>
+                <td>Sin medición en esta prueba</td>
+                <td>
+                  Silueta, perfil/canto, referencia calibrada y tolerancias
+                  confirmadas
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="limits">
+          <strong
+            >Estado del resultado: muestra sin etiqueta, no un
+            veredicto.</strong
+          >
+          <p>
+            En esta imagen se observan textura, reflejos y diferencias de
+            contraste. No podemos atribuir una región a golpe, huella, poro,
+            quemado u otro defecto sin evidencia adicional. Tampoco podemos
+            declarar la pieza OK por ausencia de una señal evidente.
+          </p>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="repro-heading">
+        <h2 id="repro-heading">Reproducible y separado del simulador.</h2>
+        <p class="note" id="repro-details"></p>
+        <p class="note">
+          Se conserva el hash de la fotografía de origen, el polígono manual, la
+          transformación rígida y los parámetros. El original no se sobrescribe
+          y no se generan detalles con IA. Los resultados se guardan en el
+          repositorio privado.
+        </p>
+        <div class="downloads">
+          <a href="manifest.json" download>Parámetros y métricas JSON</a
+          ><a href="config.json" download>Selección manual JSON</a
+          ><a href="comparacion.png" download>Lámina comparativa PNG</a
+          ><a href="respuestas-nativas.npz" download
+            >Respuestas numéricas nativas</a
+          >
+        </div>
+      </section>
+      <footer>
+        Lupa · Exploración técnica de PC08 · Material de trabajo privado · Sin
+        entrenamiento ni inferencia de un modelo
+      </footer>
+    </main>
+    <dialog id="zoom">
+      <div class="close-row">
+        <h3 id="zoom-title">Detalle del parche</h3>
+        <form method="dialog"><button>Cerrar</button></form>
+      </div>
+      <img
+        id="zoom-image"
+        alt="Detalle ampliado de un parche, con sus píxeles visibles"
+      />
+      <p class="note">
+        Ampliación visual. No añade resolución ni detalle a la fotografía.
+      </p>
+    </dialog>
+    <script id="manifest" type="application/json">
+      __MANIFEST_JSON__
+    </script>
+    <script>
+      "use strict";
+      const DATA = JSON.parse(document.getElementById("manifest").textContent),
+        $ = (s) => document.querySelector(s),
+        percent = (v) =>
+          (v * 100).toLocaleString("es-SV", { maximumFractionDigits: 1 }) +
+          " %";
+      $("#source-name").textContent = DATA.source_filename;
+      $("#source-resolution").textContent =
+        DATA.stats.source_size.join(" × ") + " px";
+      $("#surface-fraction").textContent = percent(
+        DATA.stats.surface_fraction_of_source,
+      );
+      $("#bright-fraction").textContent = percent(
+        DATA.stats.bright_fraction_of_interior,
+      );
+      $("#margin").textContent = DATA.filters.interior_margin_px;
+      $("#finding-mask").textContent =
+        "La ROI manual conserva " +
+        percent(DATA.stats.surface_fraction_of_source) +
+        " de los píxeles de la fotografía. Los filtros trabajan sobre esa selección, con margen interior; esto no demuestra todavía una mejora en precisión ni una reducción equivalente del tiempo de ejecución.";
+      $("#finding-glare").textContent =
+        percent(DATA.stats.bright_fraction_of_interior) +
+        " del interior supera gris " +
+        DATA.filters.bright_gray_threshold +
+        ". La fracción cercana al blanco (gris ≥ " +
+        DATA.filters.near_white_gray_threshold +
+        ") es " +
+        percent(DATA.stats.near_white_fraction_of_interior) +
+        ". Son descriptores de esta captura, no límites de aceptación de IMACASA.";
+      $("#repro-details").textContent =
+        "OpenCV " +
+        DATA.software.opencv +
+        " · NumPy " +
+        DATA.software.numpy +
+        " · Pillow " +
+        DATA.software.pillow +
+        ". Rotación de presentación: " +
+        DATA.rigid_display_rotation_degrees.toFixed(2) +
+        "°. Los kernels están expresados en píxeles; no existe conversión calibrada a milímetros.";
+      for (const output of DATA.outputs) {
+        const option = document.createElement("option");
+        option.value = output.id;
+        option.textContent = output.title;
+        $("#filter").append(option);
+      }
+      function renderFilter() {
+        const output = DATA.outputs.find(
+          (item) => item.id === $("#filter").value,
+        );
+        $("#processed").src = output.file;
+        $("#left-label").textContent = output.title;
+        $("#filter-title").textContent = output.title;
+        $("#filter-description").textContent = output.description;
+        $("#download-current").href = output.file;
+        $("#parameters").replaceChildren();
+        let params = [];
+        if (output.id === "clahe")
+          params = [
+            "clipLimit " + DATA.filters.clahe_clip_limit,
+            "rejilla " + DATA.filters.clahe_grid.join(" × "),
+          ];
+        if (output.id.startsWith("blackhat-"))
+          params = [
+            "kernel elíptico " +
+              output.id.split("-")[1] +
+              " × " +
+              output.id.split("-")[1] +
+              " px",
+          ];
+        if (output.id === "tophat")
+          params = ["kernel elíptico " + DATA.filters.tophat_size + " px"];
+        if (output.id === "highpass")
+          params = [
+            "sigma " + DATA.filters.highpass_sigma + " px",
+            "ganancia visual ×" + DATA.filters.highpass_display_gain,
+          ];
+        if (output.id === "bordes")
+          params = ["umbrales " + DATA.filters.canny_thresholds.join(" / ")];
+        if (output.id === "brillo")
+          params = ["gris ≥ " + DATA.filters.bright_gray_threshold];
+        for (const text of params) {
+          const span = document.createElement("span");
+          span.className = "parameter";
+          span.textContent = text;
+          $("#parameters").append(span);
+        }
+      }
+      $("#filter").value = "clahe";
+      $("#filter").onchange = renderFilter;
+      renderFilter();
+      $("#split").oninput = () => {
+        const value = Number($("#split").value);
+        $("#processed").style.clipPath = "inset(0 " + (100 - value) + "% 0 0)";
+        $("#divider").style.left = value + "%";
+      };
+      $("#pixel-mode").onclick = () => {
+        const active = !document.body.classList.contains("pixel-view");
+        document.body.classList.toggle("pixel-view", active);
+        $("#pixel-mode").setAttribute("aria-pressed", String(active));
+      };
+      const patchLabels = {
+        original: "Original · RGB",
+        clahe: "Contraste local",
+        "blackhat-15": "Detalle oscuro",
+        highpass: "Paso alto",
+        brillo: "Brillo alto",
+      };
+      function renderPatch(patch) {
+        $("#patch-grid").replaceChildren();
+        for (const [name, file] of Object.entries(patch.files)) {
+          const figure = document.createElement("figure"),
+            image = document.createElement("img"),
+            caption = document.createElement("figcaption");
+          image.src = file;
+          image.alt = patchLabels[name] + " del parche " + patch.name;
+          image.tabIndex = 0;
+          image.setAttribute("role", "button");
+          image.setAttribute("aria-label", "Ampliar " + image.alt);
+          const open = () => {
+            $("#zoom-title").textContent =
+              "Parche " + patch.name + " · " + patchLabels[name];
+            $("#zoom-image").src = file;
+            $("#zoom").showModal();
+          };
+          image.onclick = open;
+          image.onkeydown = (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              open();
+            }
+          };
+          caption.textContent = patchLabels[name];
+          figure.append(image, caption);
+          $("#patch-grid").append(figure);
+        }
+        $("#patch-description").textContent =
+          "Parche " +
+          patch.name +
+          " · coordenadas originales [x0,y0,x1,y1]: " +
+          patch.bbox_original_xyxy.join(", ") +
+          ". Cobertura de máscara interior: " +
+          percent(patch.interior_fraction) +
+          ".";
+        document
+          .querySelectorAll("[data-patch]")
+          .forEach((button) =>
+            button.setAttribute(
+              "aria-pressed",
+              String(button.dataset.patch === patch.name),
+            ),
+          );
+      }
+      for (const patch of DATA.patches) {
+        const button = document.createElement("button");
+        button.dataset.patch = patch.name;
+        button.textContent = "Parche " + patch.name;
+        button.onclick = () => renderPatch(patch);
+        $("#patch-buttons").append(button);
+      }
+      if (DATA.patches[0]) renderPatch(DATA.patches[0]);
+    </script>
+  </body>
+</html>

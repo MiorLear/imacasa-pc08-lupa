@@ -1,112 +1,491 @@
 <!doctype html>
 <html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lupa · Inspección IMACASA</title>
-<link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
-<header class="top">
-  <div class="brand">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="13" r="9" fill="none" stroke="currentColor" stroke-width="3"/><path d="M20 20l8 8" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>
-    Lupa <small>· Inspección IMACASA</small>
-  </div>
-  <nav class="tabs" id="tabs">
-    <button data-v="live" class="on">En vivo</button>
-    <button data-v="board">Tablero general</button>
-    <button data-v="hist">Historial</button>
-    <button data-v="manual" id="tab-manual" hidden>Registro de instrumento</button>
-  </nav>
-  <div class="spacer"></div>
-  <span class="who"><span class="dot" id="live-dot"></span> <span id="conn">conectando…</span></span>
-  <span class="who" id="who"></span>
-  <form method="post" action="/logout"><button class="btn">Salir</button></form>
-</header>
-<button class="btn exit-kiosk" id="exit-kiosk">Salir de modo estación</button>
-
-<main>
-  <!-- ======================= EN VIVO ======================= -->
-  <section class="view on" id="v-live">
-    <div class="hide-kiosk" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-      <div class="seg" id="seg-live"></div>
-      <button class="btn" id="kiosk">Modo estación</button>
-      <span class="tag" id="sim-tag">datos simulados</span>
-    </div>
-    <div class="live">
-      <div class="panel">
-        <div class="frame"><img id="live-img" alt="Imagen entrante"><div class="meta" id="live-meta">esperando pieza…</div></div>
-        <div class="views" id="views"></div>
-        <p class="note" id="views-note"></p>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#182225" /><link rel="manifest" href="/manifest.webmanifest" /><link rel="apple-touch-icon" href="/static/quality-192.png" />
+    <title>Sistema de control de calidad</title>
+    <link rel="icon" href="/static/quality.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/static/style.css?v=20261203-r6" />
+  </head>
+  <body>
+    <a class="skip-link" href="#workspace">Ir al contenido</a>
+    <svg
+      class="icon-defs"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <symbol id="i-scan" viewBox="0 0 24 24">
+        <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M3 12h18" />
+      </symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="7" height="7" rx="1" />
+        <rect x="14" y="3" width="7" height="7" rx="1" />
+        <rect x="3" y="14" width="7" height="7" rx="1" />
+        <rect x="14" y="14" width="7" height="7" rx="1" />
+      </symbol>
+      <symbol id="i-history" viewBox="0 0 24 24">
+        <path d="M3 11a9 9 0 1 1 2 7M3 4v7h7m2-4v6l4 2" />
+      </symbol>
+      <symbol id="i-qa" viewBox="0 0 24 24">
+        <path d="M9 4H5v17h14V4h-4M9 3h6v4H9zM8 12h8m-8 4h5" />
+      </symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24">
+        <path d="M12 16V3m-5 5 5-5 5 5M3 15v6h18v-6" />
+      </symbol>
+      <symbol id="i-expand" viewBox="0 0 24 24">
+        <path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5" />
+      </symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24">
+        <path d="m12 3 10 18H2L12 3Zm0 6v5m0 3v1" />
+      </symbol>
+    </svg>
+    <aside class="sidebar">
+      <a class="brand quality-brand" href="/app" aria-label="Sistema de control de calidad, inicio"><img src="/static/quality.svg" alt="" width="34" height="34"><span>Sistema de<br>control de calidad</span></a>
+      <div class="sidebar-company">
+        <span>IMACASA</span><small>Inspección de herramientas</small>
       </div>
-      <div class="panel">
-        <div class="verdict" id="live-verdict">—</div>
-        <dl class="kv">
-          <dt>Estación</dt><dd id="live-st">—</dd>
-          <dt>Pieza</dt><dd id="live-piece">—</dd>
-          <dt>Defecto</dt><dd id="live-def">—</dd>
-          <dt>Confianza</dt><dd><span id="live-conf">—</span><div class="conf"><i id="live-bar" style="width:0"></i></div></dd>
-          <dt>Medida</dt><dd id="live-meas">—</dd>
-          <dt>Vista</dt><dd id="live-view">—</dd>
-          <dt>Hora</dt><dd id="live-ts">—</dd>
-        </dl>
-        <div class="hide-kiosk">
-          <h2 style="margin-top:16px">Últimas piezas</h2>
-          <ul class="feed" id="feed"></ul>
+      <p class="nav-label">OPERACIÓN</p>
+      <nav id="tabs" class="tabs" aria-label="Secciones del panel">
+        <button data-v="live" class="on" aria-current="page">
+          <svg><use href="#i-scan" /></svg>Inspección<span class="nav-live"
+            >DEMO</span
+          >
+        </button>
+        <button data-v="board">
+          <svg><use href="#i-grid" /></svg>Vista de línea
+        </button>
+        <button data-v="hist">
+          <svg><use href="#i-history" /></svg>Trazabilidad
+        </button>
+        <button data-v="manual" id="tab-manual" hidden>
+          <svg><use href="#i-qa" /></svg>Validación de calidad
+        </button>
+        <button data-v="upload">
+          <svg><use href="#i-upload" /></svg>Biblioteca de imágenes
+        </button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="user-block">
+          <span class="avatar" id="avatar">L</span
+          ><span
+            ><strong id="who">Cargando sesión…</strong
+            ><small id="user-role">Control de calidad</small></span
+          >
+          <form method="post" action="/logout">
+            <button
+              class="logout"
+              title="Cerrar sesión"
+              aria-label="Cerrar sesión"
+            >
+              Salir
+            </button>
+          </form>
         </div>
       </div>
-    </div>
-    <p class="note hide-kiosk">REVISAR = confianza en zona gris o medida cerca del límite: la pieza va a la mesa de granito y se confirma con instrumento (galga, calibrador, lupa).</p>
-  </section>
-
-  <!-- ======================= TABLERO ======================= -->
-  <section class="view" id="v-board">
-    <h2>Tablero general · últimas 24 h</h2>
-    <div class="cards" id="cards"></div>
-  </section>
-
-  <!-- ======================= HISTORIAL ======================= -->
-  <section class="view" id="v-hist">
-    <div class="panel">
-      <form class="filters" id="filters">
-        <label>Estación<select name="estacion"><option value="">Todas</option></select></label>
-        <label>Defecto<select name="defecto"><option value="">Todos</option></select></label>
-        <label>Veredicto<select name="veredicto"><option value="">Todos</option><option>OK</option><option>DEFECTO</option><option>REVISAR</option></select></label>
-        <label>Desde<input type="date" name="desde"></label>
-        <label>Hasta<input type="date" name="hasta"></label>
-        <button class="btn primary" type="submit">Filtrar</button>
-        <button class="btn" type="button" id="reset">Limpiar</button>
-        <a class="btn" id="csv" href="/api/history.csv">Exportar CSV</a>
-      </form>
-      <div class="banner" id="multi-banner" hidden></div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Fecha y hora</th><th>Estación</th><th>Pieza</th><th>Veredicto</th><th>Defecto</th><th>Confianza</th><th>Medida</th><th>Fuente</th><th>Imagen</th></tr></thead>
-          <tbody id="rows"></tbody>
-        </table>
+    </aside>
+    <div class="app-shell">
+      <header class="top">
+        <div class="breadcrumb">
+          Planta <span>/</span> Calidad <span>/</span>
+          <strong id="breadcrumb-view">Inspección</strong>
+        </div>
+        <div class="top-right">
+          <span class="connection"
+            ><span class="dot" id="live-dot"></span
+            ><span id="conn">Conectando…</span></span
+          ><time id="today"></time>
+          <form class="mobile-logout" method="post" action="/logout">
+            <button class="text-btn" aria-label="Cerrar sesión">Salir</button>
+          </form>
+        </div>
+      </header>
+      <div class="demo-banner">
+        <span class="demo-label">DEMOSTRACIÓN</span
+        ><span
+          >Imágenes sintéticas de demostración. Los análisis exploratorios requieren revisión de calidad.</span
+        >
       </div>
-      <div class="pager"><button class="btn" id="prev">Anterior</button><span id="page" class="muted"></span><button class="btn" id="next">Siguiente</button></div>
+      <main id="workspace" tabindex="-1">
+        <div id="app-error" class="error-banner" role="alert" hidden></div>
+        <section class="view on" id="v-live" aria-labelledby="live-heading">
+          <div class="page-heading hide-kiosk">
+            <div>
+              <p class="eyebrow">PC08 · ENDEREZADO</p>
+              <h1 id="live-heading">Inspección de herramientas</h1>
+              <p class="subheading">
+                Exhibe muestras del dataset o evalúa un caso cuando lo necesites.
+              </p>
+            </div>
+            <button class="btn" id="kiosk">
+              <svg><use href="#i-expand" /></svg>Modo estación
+            </button>
+          </div>
+          <div class="station-toolbar hide-kiosk">
+            <div
+              class="seg"
+              id="seg-live"
+              aria-label="Estación seleccionada"
+            ></div>
+            <span class="muted small">PC10 y PC12: integración futura</span>
+          </div>
+          <article class="case-controls hide-kiosk">
+            <div class="case-picker"><label for="sample-select">Muestra del dataset</label><select id="sample-select"><option>Cargando dataset…</option></select><span id="sample-reference" class="small muted"></span></div>
+            <div class="case-actions"><button class="btn" id="pick-case-file">Subir imagen para este caso</button><input id="case-file" type="file" accept="image/jpeg,image/png,image/webp" hidden><button class="btn primary" id="evaluate-case">Evaluar caso y guardar</button><button class="text-btn" id="install-app" hidden>Instalar aplicación</button></div>
+            <div class="upload-case-view" id="upload-case-view" hidden><label>Vista de la imagen subida<select id="case-view"><option value="S">Superficie</option><option value="C">Canto longitudinal</option><option value="T">Oblicua / desde la punta</option></select></label><span id="case-file-name"></span><button class="text-btn" id="discard-case-file">Descartar archivo</button></div>
+            <p id="case-message" class="case-message" role="status">Elegir o exhibir imágenes no escribe en el historial. Evaluar guarda el caso; una imagen subida nunca entra en la rotación.</p>
+          </article>
+          <div class="inspection-state" id="inspection-state" role="status">
+            <span class="inspection-state-dot" aria-hidden="true"></span>
+            <div><strong id="inspection-state-title">Exhibición del dataset</strong>
+              <span id="inspection-state-copy">Las muestras rotan sin generar registros de inspección.</span></div>
+            <button class="text-btn" id="resume-live" hidden>Volver a la exhibición</button>
+          </div>
+          <div class="inspection-grid">
+            <article class="panel camera-panel">
+              <div class="panel-heading">
+                <h2>
+                  <svg><use href="#i-scan" /></svg>Área de inspección
+                </h2>
+                <span class="camera-label" id="camera-label"
+                  >PC08 · Enderezado</span
+                >
+              </div>
+              <div class="frame">
+                <img
+                  id="live-img"
+                  alt="Hoja de machete seleccionada para inspección"
+                  hidden
+                />
+                <div class="frame-empty" id="frame-empty">
+                  <svg><use href="#i-scan" /></svg
+                  ><strong>Esperando una inspección</strong
+                  ><span>La captura aparecerá en este espacio.</span>
+                </div>
+                <div class="frame-top">
+                  <span class="frame-tag" id="frame-source">MUESTRA DEL DATASET</span
+                  ><button
+                    class="frame-control"
+                    id="pause"
+                    aria-pressed="false"
+                  >
+                    Pausar exhibición
+                  </button>
+                </div>
+                <div class="frame-corner tl"></div>
+                <div class="frame-corner tr"></div>
+                <div class="frame-corner bl"></div>
+                <div class="frame-corner br"></div>
+                <div class="meta" id="live-meta">Sin captura</div>
+              </div>
+              <div class="capture-footer">
+                <div class="views" id="views"></div><label class="region-toggle" id="region-toggle-label" hidden><input type="checkbox" id="region-toggle">Mostrar regiones candidatas</label>
+                <button class="text-btn" id="enlarge-live" disabled>
+                  Ampliar captura
+                </button>
+              </div>
+              <p class="note" id="views-note"></p>
+            </article>
+            <article
+              class="panel decision-panel"
+              id="decision-panel"
+              aria-label="Resultado de la inspección"
+              tabindex="-1"
+            >
+              <div class="panel-heading">
+                <h2>Resultado de inspección</h2>
+                <span class="tag">DEMO</span>
+              </div>
+              <div class="decision-content">
+                <div
+                  class="decision-symbol"
+                  id="decision-symbol"
+                  aria-hidden="true"
+                >
+                  —
+                </div>
+                <div class="verdict" id="live-verdict">Esperando</div>
+                <p id="decision-action" class="decision-action">
+                  La decisión aparecerá al recibir una pieza.
+                </p>
+              </div>
+              <dl class="kv">
+                <dt>Hallazgo</dt>
+                <dd id="live-def">—</dd>
+                <dt>Probabilidad calibrada</dt>
+                <dd id="live-conf">—</dd>
+              </dl>
+              <div class="conf" aria-hidden="true" hidden><i id="live-bar"></i></div><p id="analysis-message" class="small muted"></p><a id="model-report-link" class="small" href="/api/models/report" target="_blank" rel="noopener" hidden>Ver evaluación del entrenamiento</a><details class="case-checks-details" id="case-checks-details" hidden><summary>Ver las ocho comprobaciones</summary><div class="case-checks" id="case-checks"></div></details>
+              <dl class="kv detail-kv">
+                <dt>Pieza</dt>
+                <dd id="live-piece" class="mono">—</dd>
+                <dt>Estación</dt>
+                <dd id="live-st">—</dd>
+                <dt>Medida</dt>
+                <dd id="live-meas">—</dd>
+                <dt>Captura</dt>
+                <dd id="live-view">—</dd>
+                <dt>Registrada</dt>
+                <dd id="live-ts">—</dd>
+              </dl>
+              <button
+                class="btn primary full-width hide-kiosk"
+                id="review-piece"
+                hidden
+              >
+                <svg><use href="#i-qa" /></svg>Validar esta pieza
+              </button>
+              <p class="decision-footnote">
+                En el piloto, calidad confirma el resultado y define la
+                disposición de la pieza.
+              </p>
+            </article>
+          </div>
+          <div class="summary-heading hide-kiosk">
+            <div><p class="eyebrow">RESUMEN DE LA ESTACIÓN</p><h2>Evaluaciones de las últimas 24 horas</h2></div>
+            <span class="muted small">La exhibición no cuenta como una evaluación</span>
+          </div>
+          <div class="metrics hide-kiosk" aria-label="Resumen de la estación">
+            <article class="metric">
+              <span>Casos y validaciones</span
+              ><strong id="metric-total">—</strong
+              ><small>Casos evaluados y confirmaciones de calidad</small>
+            </article>
+            <article class="metric">
+              <span><i class="mini-dot ok"></i>Confirmados OK</span
+              ><strong id="metric-ok">—</strong
+              ><small id="metric-rate">Todavía sin evaluaciones</small>
+            </article>
+            <article class="metric">
+              <span><i class="mini-dot bad"></i>Con defecto</span
+              ><strong id="metric-bad">—</strong
+              ><small>Confirmados por calidad</small>
+            </article>
+            <article class="metric">
+              <span><i class="mini-dot warn"></i>Resultados REVISAR</span
+              ><strong id="metric-review">—</strong
+              ><small>Confirmar con calidad o instrumento</small>
+            </article>
+          </div>
+          <div class="lower-grid hide-kiosk">
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">TRAZABILIDAD</p>
+                  <h2>Últimos casos evaluados</h2>
+                </div>
+                <button class="text-btn" id="open-history">
+                  Ver historial
+                </button>
+              </div>
+              <ul class="feed" id="feed">
+                <li class="empty-list">Todavía sin evaluaciones…</li>
+              </ul>
+            </article>
+            <article class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">ÚLTIMAS 24 HORAS</p>
+                  <h2>Defectos confirmados por calidad</h2>
+                </div>
+              </div>
+              <div id="defect-bars" class="defect-bars">
+                <p class="muted">Cargando registros…</p>
+              </div>
+              <div class="scope-note">
+                <svg><use href="#i-alert" /></svg>
+                <p>
+                  Superficie: luz difusa y rasante. Geometría: vistas a
+                  contraluz y calibración. Los límites de aceptación se validan
+                  con IMACASA.
+                </p>
+              </div>
+            </article>
+          </div>
+        </section>
+        <section class="view" id="v-board" aria-labelledby="board-heading">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">INTEGRACIÓN DE ESTACIONES</p>
+              <h1 id="board-heading">Estaciones de la propuesta</h1>
+              <p class="subheading">
+                PC08 concentra las evaluaciones. PC10 y PC12 quedan reservadas para una integración futura.
+              </p>
+            </div>
+            <button class="btn" id="refresh-board">Actualizar</button>
+          </div>
+          <div class="cards" id="cards"></div>
+          <div class="integration-note">
+            <strong
+              >Una misma trazabilidad. Captura específica por estación.</strong
+            >
+            <p>
+              PC10 y PC12 ilustran la integración futura. Su hardware, datos y
+              modelos requieren validación independiente.
+            </p>
+          </div>
+        </section>
+        <section class="view" id="v-hist" aria-labelledby="hist-heading">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">TRAZABILIDAD</p>
+              <h1 id="hist-heading">Historial de evaluaciones</h1>
+              <p class="subheading">
+                Consulta casos guardados en la base de datos, su captura y la revisión de calidad.
+              </p>
+            </div>
+            <a class="btn" id="csv" href="/api/history.csv">Exportar CSV</a>
+          </div>
+          <article class="panel">
+            <form class="filters" id="filters">
+              <label
+                >Estación<select name="estacion" aria-label="Estación">
+                  <option value="">Todas</option>
+                </select></label
+              ><label
+                >Defecto<select name="defecto" aria-label="Defecto">
+                  <option value="">Todos</option>
+                </select></label
+              ><label
+                >Veredicto<select name="veredicto" aria-label="Veredicto">
+                  <option value="">Todos</option>
+                  <option>OK</option>
+                  <option>DEFECTO</option>
+                  <option>REVISAR</option>
+                </select></label
+              ><label>Desde<input type="date" name="desde" /></label
+              ><label>Hasta<input type="date" name="hasta" /></label
+              ><button class="btn primary" type="submit">Aplicar filtros</button
+              ><button class="text-btn" type="button" id="reset">
+                Limpiar
+              </button>
+            </form>
+            <div class="banner" id="multi-banner" hidden></div>
+            <div
+              class="table-wrap"
+              tabindex="0"
+              role="region"
+              aria-label="Resultados de inspección"
+            >
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fecha y hora</th>
+                    <th>Estación</th>
+                    <th>Pieza</th>
+                    <th>Veredicto</th>
+                    <th>Hallazgo</th>
+                    <th>Probabilidad</th>
+                    <th>Medida</th>
+                    <th>Origen</th>
+                    <th>Imagen</th>
+                  </tr>
+                </thead>
+                <tbody id="rows"></tbody>
+              </table>
+            </div>
+            <div class="pager">
+              <span id="page" class="muted" aria-live="polite"></span>
+              <div>
+                <button class="btn" id="prev">Anterior</button
+                ><button class="btn" id="next">Siguiente</button>
+              </div>
+            </div>
+          </article>
+        </section>
+        <section class="view" id="v-manual" aria-labelledby="manual-heading">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">HUMANO EN EL CICLO</p>
+              <h1 id="manual-heading">
+                El criterio de calidad queda registrado.
+              </h1>
+              <p class="subheading">
+                Confirma una pieza con galga, calibrador, lupa o inspección
+                manual.
+              </p>
+            </div>
+          </div>
+          <div class="manual-layout">
+            <article class="panel">
+              <h2>Registrar una validación</h2>
+              <p class="muted">
+                Se conserva la inspección original y se añade este resultado al
+                historial.
+              </p>
+              <form class="form" id="manual-form">
+                <label
+                  >Estación<select name="estacion" id="m-st" aria-label="Estación"></select></label
+                ><label
+                  >Identificador de la pieza<input
+                    name="pieza"
+                    placeholder="PC08-lote-consecutivo"
+                    required
+                    maxlength="40" /></label
+                ><label
+                  >Hallazgo<select name="defecto" id="m-def" aria-label="Hallazgo"></select></label
+                ><label
+                  >Veredicto confirmado<select name="veredicto" aria-label="Veredicto confirmado">
+                    <option>DEFECTO</option>
+                    <option>OK</option>
+                  </select></label
+                ><label
+                  >Medida en mm <span class="muted">(opcional)</span
+                  ><input
+                    name="medida_mm"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="Ej. 1.20"
+                /></label>
+                <div class="form-submit">
+                  <button class="btn primary" type="submit">
+                    Guardar validación
+                  </button>
+                </div>
+                <p id="m-msg" class="form-message" role="status"></p>
+              </form>
+            </article>
+            <aside class="panel workflow-panel">
+              <span class="workflow-icon"
+                ><svg><use href="#i-qa" /></svg
+              ></span>
+              <h2>La duda también tiene un proceso.</h2>
+              <ol>
+                <li>Separar la pieza marcada <strong>REVISAR</strong>.</li>
+                <li>Confirmar con el instrumento adecuado.</li>
+                <li>Registrar el resultado con el mismo ID.</li>
+                <li>Definir corrección o liberación según calidad.</li>
+              </ol>
+              <p class="note">
+                Estas confirmaciones pueden formar la base de futuros datos
+                etiquetados.
+              </p>
+            </aside>
+          </div>
+        </section>
+        <section class="view" id="v-upload" aria-labelledby="upload-heading">
+          <div class="page-heading"><div><p class="eyebrow">REFERENCIAS SINTÉTICAS</p><h1 id="upload-heading">Biblioteca de imágenes</h1><p class="subheading">Etiquetas tentativas del dataset. Selecciona una muestra para abrirla en la estación; el análisis se ejecuta por separado.</p></div></div>
+          <div class="library-filters"><label>Buscar muestra o defecto<input id="library-search" type="search" placeholder="Poros, multi, OK…"></label><label>Vista<select id="library-view"><option value="">Todas</option><option value="S">Superficie</option><option value="C">Canto</option><option value="T">Oblicua</option></select></label><span id="library-count" class="muted"></span></div><div id="sample-grid" class="sample-grid"></div>
+        </section>
+        <footer class="page-footer">
+          <span>Sistema de control de calidad</span
+          ><span>IMACASA · PC08</span
+          ><span>Prototipo demostrativo</span>
+        </footer>
+      </main>
     </div>
-  </section>
-
-  <!-- ======================= REGISTRO MANUAL ======================= -->
-  <section class="view" id="v-manual">
-    <div class="panel">
-      <h2>Registro de medición con instrumento</h2>
-      <p class="muted" style="margin-top:0">Para lo que la cámara no resuelve o para confirmar una pieza marcada REVISAR. Queda en el mismo historial con fuente “instrumento”.</p>
-      <form class="form" id="manual-form">
-        <label>Estación<select name="estacion" id="m-st"></select></label>
-        <label>Pieza<input name="pieza" placeholder="PC08-261115-01234"></label>
-        <label>Defecto<select name="defecto" id="m-def"></select></label>
-        <label>Veredicto<select name="veredicto"><option>DEFECTO</option><option>OK</option></select></label>
-        <label>Medida (mm, opcional)<input name="medida_mm" type="number" step="0.01"></label>
-        <div style="align-self:end"><button class="btn primary" type="submit">Registrar</button> <span id="m-msg" class="muted"></span></div>
-      </form>
-    </div>
-  </section>
-</main>
-
-<dialog id="dlg"><img id="dlg-img" alt=""><p id="dlg-cap" class="muted"></p><form method="dialog"><button class="btn">Cerrar</button></form></dialog>
-<script src="/static/app.js"></script>
-</body>
+    <button class="btn exit-kiosk" id="exit-kiosk">
+      Salir de modo estación
+    </button>
+    <dialog id="dlg" aria-label="Imagen de la inspección">
+      <div class="dialog-heading">
+        <h2>Detalle de la captura</h2>
+        <form method="dialog"><button class="btn">Cerrar</button></form>
+      </div>
+      <img id="dlg-img" alt="Captura conservada de la inspección seleccionada" />
+      <p id="dlg-cap" class="muted"></p>
+    </dialog>
+    <script src="/static/app.js?v=20261203-r6"></script>
+  </body>
 </html>

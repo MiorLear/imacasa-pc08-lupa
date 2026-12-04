@@ -2,3 +2,8 @@ fastapi==0.115.6
 uvicorn==0.32.1
 python-multipart==0.0.20
 itsdangerous==2.2.0
+pillow==13.0.0
+numpy==2.5.5
+opencv-python-headless==5.1.0.95
+scikit-learn==1.9.1
+joblib==1.6.0

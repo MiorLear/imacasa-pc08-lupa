@@ -1,192 +1,672 @@
 "use strict";
-const $ = (s) => document.querySelector(s);
-const fmtTs = (iso) => new Date(iso).toLocaleString("es-HN", { dateStyle: "short", timeStyle: "medium" });
-const pct = (x) => (x * 100).toFixed(1) + " %";
-let CAT = null, ME = null, liveStation = "PC08";
-const lastBy = {};          // estacion -> ultimo evento
-const feed = [];            // ultimos eventos (todas las estaciones)
+const $ = (selector) => document.querySelector(selector);
+const esc = (value) =>
+  String(value ?? "").replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
+        c
+      ],
+  );
+const fmtTs = (iso) =>
+  new Date(iso).toLocaleString("es-SV", {
+    dateStyle: "short",
+    timeStyle: "medium",
+    timeZone: "America/El_Salvador",
+  });
+const fmtTime = (iso) =>
+  new Date(iso).toLocaleTimeString("es-SV", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    timeZone: "America/El_Salvador",
+  });
+const pct = (x) =>
+  x != null && Number.isFinite(Number(x)) ? (Number(x) * 100).toFixed(1) + " %" : "—";
+const num = (x) => Number(x).toLocaleString("es-SV");
+const VIEW_NAMES = {
+  "superior-difusa": "Difusa",
+  "superior-rasante": "Rasante",
+  "perfil-contraluz": "Perfil",
+  "canto-contraluz": "Canto",
+  superficie: "Superficie", canto: "Canto", oblicua: "Oblicua",
+  instrumento: "Instrumento",
+  "superior-escala": "Escala",
+};
+const VIEWS = {
+  PC08: ["superficie", "canto", "oblicua"],
+  PC10: ["superior-difusa"],
+  PC12: ["superior-difusa"],
+};
+const SECTION_NAMES = {
+  live: "Inspección",
+  board: "Vista de línea",
+  hist: "Trazabilidad",
+  manual: "Validación de calidad",
+  upload: "Biblioteca de imágenes",
+};
+const ACTIONS = {
+  OK: "Continuar según el criterio de calidad.",
+  DEFECTO: "Separar para evaluación y posible corrección.",
+  REVISAR: "Confirmar con calidad o con un instrumento.",
+};
+let CAT,
+  ME,
+  liveStation = "PC08",
+  activeView = "live",
+  paused = false,
+  shownEvent = null,
+  page = 0,
+  STATS = {},
+  statsTimer,
+  statsRequest,
+  uploadURL;
+let historyRequest = 0;
+const PAGE = 25,
+  lastBy = {},
+  feed = [];
 
-async function api(path) {
-  const r = await fetch(path, { credentials: "same-origin" });
-  if (r.status === 401) { location.href = "/login"; throw new Error("401"); }
-  return r.json();
+function showError(error) {
+  const banner = $("#app-error");
+  banner.textContent =
+    error.message || "No se pudo completar la operación. Intenta de nuevo.";
+  banner.hidden = false;
 }
-
-function defName(code) { return code ? CAT.defectos[code].nombre : "—"; }
+function run(task) {
+  return Promise.resolve().then(task).catch(showError);
+}
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    credentials: "same-origin",
+    ...options,
+  });
+  if (response.status === 401) {
+    location.href = "/login";
+    throw new Error("La sesión ha terminado.");
+  }
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new Error(
+      typeof data.detail === "string"
+        ? data.detail
+        : "No se pudo consultar el servicio.",
+    );
+  }
+  return response.json();
+}
+function defName(code) {
+  return CAT?.defectos[code]?.nombre || "Sin hallazgo registrado";
+}
 function multiTag(code) {
-  const st = code && CAT.defectos[code].estaciones;
-  return st && st.length > 1 ? `<span class="multi" title="Defecto compartido">${st.join(" · ")}</span>` : "";
+  const stations = CAT.defectos[code]?.estaciones;
+  return stations?.length > 1
+    ? `<span class="multi">${stations.map(esc).join(" · ")}</span>`
+    : "";
 }
-
-/* ---------------- pestañas ---------------- */
-$("#tabs").addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (!b) return;
-  document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
-  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.id === "v-" + b.dataset.v));
-  if (b.dataset.v === "board") loadBoard();
-  if (b.dataset.v === "hist") loadHistory();
+function pill(verdict) {
+  return `<span class="pill ${esc(verdict)}">${esc(verdict)}</span>`;
+}
+function canValidate() {
+  return ["calidad", "admin"].includes(ME?.rol);
+}
+function viewName(view) {
+  return VIEW_NAMES[view] || view || "—";
+}
+function switchView(view, focus = true) {
+  if (!SECTION_NAMES[view] || (view === "manual" && !canValidate())) return;
+  activeView = view;
+  document.querySelectorAll("#tabs button").forEach((button) => {
+    const selected = button.dataset.v === view;
+    button.classList.toggle("on", selected);
+    if (selected) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  document
+    .querySelectorAll(".view")
+    .forEach((section) =>
+      section.classList.toggle("on", section.id === "v-" + view),
+    );
+  $("#breadcrumb-view").textContent = SECTION_NAMES[view];
+  $("#app-error").hidden = true;
+  if (focus) {
+    const heading = $("#v-" + view + " h1");
+    heading.setAttribute("tabindex", "-1");
+    heading.focus({ preventScroll: true });
+  }
+  if (view === "hist") run(loadHistory);
+  if (view === "board") run(refreshStats);
+  if (view === "upload") renderLibrary();
+}
+$("#tabs").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-v]");
+  if (button) switchView(button.dataset.v);
 });
 
-/* ---------------- en vivo ---------------- */
 function buildSeg() {
-  $("#seg-live").innerHTML = Object.entries(CAT.estaciones).map(([k, v]) =>
-    `<button data-s="${k}" class="${k === liveStation ? "on" : ""}">${k} ${v.nombre}${v.implementada ? "" : "<small>(sim.)</small>"}</button>`).join("");
-  $("#seg-live").onclick = (e) => {
-    const b = e.target.closest("button"); if (!b) return;
-    liveStation = b.dataset.s;
-    buildSeg();
-    showLive(lastBy[liveStation]);
-    renderFeed();
-  };
+  $("#seg-live").innerHTML = Object.entries(CAT.estaciones)
+    .map(
+      ([station, info]) =>
+        `<button data-s="${station}" class="${station === liveStation ? "on" : ""}" aria-pressed="${station === liveStation}">${station} <small>${esc(info.nombre)}</small></button>`,
+    )
+    .join("");
 }
-
-const VIEWS = {
-  PC08: ["superior-difusa", "superior-rasante", "perfil-contraluz", "canto-contraluz"],
-  PC10: ["superior-difusa"], PC12: ["superior-difusa"],
+function selectStation(station) {
+  if (!CAT.estaciones[station]) return;
+  liveStation = station;
+  $(".case-controls").hidden=station!=="PC08";
+  setPaused(false);
+  buildSeg();
+  stopExhibition();
+  if (station === "PC08") startExhibition();
+  else showLive(lastBy[station]);
+  renderFeed();
+  renderSummary();
+}
+$("#seg-live").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-s]");
+  if (button) selectStation(button.dataset.s);
+});
+function setPaused(value) {
+  paused=value;
+  $('#pause').setAttribute('aria-pressed',String(value));
+  $('#pause').textContent=value?'Reanudar exhibición':'Pausar exhibición';
+  $('#inspection-state').classList.toggle('is-paused',value);
+  $('#inspection-state-title').textContent=value?'Caso seleccionado':'Exhibición del dataset';
+  $('#inspection-state-copy').textContent=value?'La imagen queda fija para revisarla. Solo se registra al evaluar o validar.':'Las muestras rotan sin generar registros de inspección.';
+  $('#resume-live').hidden=!value;
+}
+$('#resume-live').onclick=()=>startExhibition();
+$('#pause').onclick=()=>{if(paused)startExhibition();else {stopExhibition();setPaused(true)}};
+function caseFinding(event) {
+  if(event?.analysis)return event.analysis.hypotheses.join(' · ')||'Sin clasificación automática';
+  return event?.defecto?defName(event.defecto):event?.fuente==='instrumento'?'Sin defecto confirmado':'Sin hallazgo';
+}
+function showLive(event) {
+  shownEvent=event||null;
+  const reference=event?.kind==='exhibicion',upload=event?.kind==='carga',a=event?.analysis;
+  $('#camera-label').textContent=liveStation+' · '+CAT.estaciones[liveStation].nombre;
+  $('#views').innerHTML=event?.vista?'<span class="on">'+esc(viewName(event.vista))+'</span>':'';
+  $('#views-note').textContent=liveStation!=='PC08'?'Estación reservada para integración futura.':reference?'Referencia sintética. La etiqueta pertenece al dataset y no es una predicción.':upload?'Archivo de este caso. No se añade al dataset ni a la exhibición.':'Captura conservada con esta evaluación. Las regiones son indicios exploratorios.';
+  const verdict=event?.veredicto;
+  $('#decision-panel').className='panel decision-panel'+(verdict?' '+verdict:'');
+  $('#live-verdict').className='verdict'+(verdict?' '+verdict:'');
+  $('#live-verdict').textContent=reference||upload?'Sin evaluar':a?'Revisión requerida':verdict||'Sin evaluaciones';
+  $('#decision-symbol').textContent=reference||upload?'—':{OK:'✓',DEFECTO:'×',REVISAR:'!'}[verdict]||'—';
+  $('#decision-action').textContent=reference||upload?'Selecciona Evaluar caso y guardar para ejecutar el análisis.':a?a.message:ACTIONS[verdict]||'Selecciona una muestra o sube una imagen.';
+  $('#live-def').textContent=reference?'Sin análisis ejecutado':upload?'Archivo preparado':caseFinding(event);
+  $('#live-conf').textContent=event?.fuente==='instrumento'?'Confirmación de calidad':a||reference||upload?'No disponible':event?pct(event.confianza):'—';
+  $('#live-bar').style.width='0%';
+  $('#live-piece').textContent=event?.pieza||'—';
+  $('#live-st').textContent=event?liveStation+' · '+CAT.estaciones[liveStation].nombre:'—';
+  $('#live-meas').textContent=event?.medida_mm!=null?event.medida_mm+' mm':'—';
+  $('#live-view').textContent=event?viewName(event.vista):'—';
+  $('#live-ts').textContent=event?.ts?fmtTs(event.ts):'No registrada';
+  $('#review-piece').hidden=!event?.id||!canValidate()||event.fuente==='instrumento';
+  const partition={train:'Muestra usada en entrenamiento',test:'Muestra reservada para prueba',external:'Archivo externo; generalización sin validar'}[a?.ml?.input_partition]||'';
+  $('#analysis-message').textContent=a?(a.trained_model?'ML experimental · '+a.ml.version+'. '+partition+'. Puntuaciones sin calibrar; umbral 0,50. Las cajas provienen de filtros. ':'Método exploratorio. '+(a.ml?.reason||'')+' ')+(a.capture_assumption||'')+' No confirma ausencia de defectos.':'';
+  $('#model-report-link').hidden=!a?.trained_model;
+  $('#case-checks-details').hidden=!a;$('#case-checks-details').open=!!a?.trained_model;
+  $('#case-checks').innerHTML=a?a.checks.map(c=>'<div><strong>'+esc(c.class)+(c.ml_score!=null?' <b class="ml-score">'+Number(c.ml_score).toFixed(3)+' / 1</b>':'')+'</strong><span>'+esc(checkStatus(c.status))+'</span></div>').join(''):'';
+  $('#region-toggle-label').hidden=!a?.regions?.length;
+  $('#region-toggle').checked=false;
+  const url=event?.image_url;
+  $('#live-img').hidden=!url;$('#frame-empty').hidden=!!url;$('#enlarge-live').disabled=!url;
+  if(url)$('#live-img').src=url;else $('#live-img').removeAttribute('src');
+  $('#frame-source').textContent=reference?'REFERENCIA SINTÉTICA':upload?'ARCHIVO DEL CASO':event?.kind==='evaluacion'?'CASO GUARDADO':'SIN CAPTURA';
+  $('#live-meta').textContent=event?[event.pieza,viewName(event.vista),event.ts?fmtTime(event.ts):'Sin registrar'].join(' · '):'Sin captura';
+  $('#frame-empty strong').textContent=liveStation==='PC08'?'Sin captura seleccionada':'Integración futura';
+  $('#frame-empty span').textContent=liveStation==='PC08'?'Selecciona una imagen del dataset.':'Esta estación todavía no recibe evaluaciones.';
+}
+function checkStatus(value){return ({indicio_ml_experimental:'Supera el umbral · revisar',bajo_umbral_ml_no_concluyente:'Bajo el umbral · no descarta el defecto',no_evaluable_en_esta_vista:'No evaluable con esta captura',pendiente_clasificacion_ml:'Textura localizada; clase pendiente',sin_indicio_en_ventana_no_concluyente:'Sin indicio concluyente',sin_indicio_cromatico_no_concluyente:'Sin indicio cromático concluyente',indicio_cromatico_compatible_quemada:'Indicio cromático compatible con quemada'})[value]||value.replaceAll('_',' ')}
+$('#region-toggle').onchange=()=>{if(shownEvent?.id)$('#live-img').src=shownEvent.image_url+($('#region-toggle').checked?'?overlay=1':'')};
+$("#live-img").onerror = () => {
+  $("#enlarge-live").disabled = true;
+  $("#live-img").hidden = true;
+  $("#frame-empty").hidden = false;
+  $("#frame-empty strong").textContent = "Captura no disponible";
+  $("#frame-empty span").textContent =
+    "El resultado sigue conservado en el historial.";
 };
-function showViews(ev) {
-  $("#views").innerHTML = VIEWS[liveStation].map((v) => `<span class="${ev && ev.vista === v ? "on" : ""}">${v}</span>`).join("");
-  $("#views-note").textContent = liveStation === "PC08"
-    ? "PC08: cuatro capturas por pieza. Superficie con luz difusa y rasante; geometría (torcido, ondulado, enconchado) con contraluz sobre la placa de referencia. Se muestra la vista que produjo el veredicto."
-    : "Estación de otro equipo: datos simulados para mostrar la integración de las tres estaciones en una sola UI.";
-}
-function showLive(ev) {
-  showViews(ev);
-  if (!ev) {
-    $("#live-verdict").className = "verdict"; $("#live-verdict").textContent = "—";
-    $("#live-img").removeAttribute("src"); $("#live-meta").textContent = "esperando pieza…";
-    return;
-  }
-  const v = $("#live-verdict");
-  v.className = "verdict " + ev.veredicto; v.textContent = ev.veredicto;
-  $("#live-st").textContent = `${ev.estacion} · ${ev.estacion_nombre}`;
-  $("#live-piece").textContent = ev.pieza;
-  $("#live-def").innerHTML = ev.defecto ? defName(ev.defecto) + multiTag(ev.defecto) : "Sin defecto";
-  $("#live-conf").textContent = pct(ev.confianza);
-  $("#live-bar").style.width = ev.confianza * 100 + "%";
-  $("#live-meas").textContent = ev.medida_mm != null ? ev.medida_mm + " mm" : "—";
-  $("#live-view").textContent = ev.vista + (ev.fuente === "instrumento" ? ` (por ${ev.usuario})` : "");
-  $("#live-ts").textContent = fmtTs(ev.ts);
-  if (ev.fuente === "camara" && ev.tiene_img !== 0) {
-    $("#live-img").src = "/api/image/" + ev.id;
-    $("#live-meta").textContent = `${ev.estacion} · ${ev.vista} · ${ev.pieza}`;
-  } else {
-    $("#live-img").removeAttribute("src");
-    $("#live-meta").textContent = "registro de instrumento (sin imagen)";
-  }
-}
-
 function renderFeed() {
-  $("#feed").innerHTML = feed.filter((e) => e.estacion === liveStation).slice(0, 15).map((e) =>
-    `<li><span class="pill ${e.veredicto}">${e.veredicto}</span><span>${e.pieza}<br><span class="muted">${e.defecto ? defName(e.defecto) : "—"}</span></span><span class="muted">${new Date(e.ts).toLocaleTimeString("es-HN")}</span></li>`).join("");
+  // No sustituir el botón que una persona está recorriendo con el teclado.
+  if ($("#feed").contains(document.activeElement)) return;
+  const items = feed
+    .filter((event) => event.estacion === liveStation)
+    .slice(0, 5);
+  $("#feed").innerHTML =
+    items
+      .map(
+        (event) =>
+          `<li><button type="button" class="feed-select" data-event-id="${Number(event.id)}" aria-pressed="${paused && shownEvent?.id === event.id}" aria-label="Revisar ${esc(event.pieza)}: ${esc(event.veredicto)}"><span class="feed-piece"><strong>${esc(event.pieza)}</strong><span class="muted">${esc(caseFinding(event))}${event.fuente === "instrumento" ? " · Instrumento" : ""}</span></span>${pill(event.veredicto)}<span class="feed-time">${fmtTime(event.ts)}</span><span class="feed-open" aria-hidden="true">↗</span></button></li>`,
+      )
+      .join("") ||
+    '<li class="empty-list">Sin inspecciones en esta estación.</li>';
 }
-
-function connect() {
-  const es = new EventSource("/api/stream");
-  es.onopen = () => { $("#live-dot").classList.add("live"); $("#conn").textContent = "en vivo"; };
-  es.onerror = () => { $("#live-dot").classList.remove("live"); $("#conn").textContent = "reconectando…"; };
-  es.addEventListener("inspeccion", (m) => {
-    const ev = JSON.parse(m.data);
-    lastBy[ev.estacion] = ev;
-    feed.unshift(ev); feed.length = Math.min(feed.length, 200);
-    if (ev.estacion === liveStation) { showLive(ev); renderFeed(); }
-    if ($("#v-board").classList.contains("on")) updateCard(ev.estacion);
+$("#feed").addEventListener("focusout", (event) => {
+  if (!event.currentTarget.contains(event.relatedTarget)) renderFeed();
+});
+$("#feed").addEventListener("click", (click) => {
+  const button = click.target.closest("button[data-event-id]");
+  if (!button) return;
+  const event = feed.find((item) => item.id === Number(button.dataset.eventId) && item.estacion === liveStation);
+  if (!event) return;
+  selectRecordedCase(event);
+  $("#decision-panel").focus({ preventScroll: true });
+  renderFeed();
+  $(".inspection-grid").scrollIntoView({
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+    block: "start",
   });
+});
+$("#enlarge-live").onclick = () => {
+  if (!shownEvent || $("#enlarge-live").disabled) return;
+  // Fijar la captura antes de ampliar evita cambiar de pieza debajo del diálogo.
+  setPaused(true);
+  renderFeed();
+  stopExhibition();
+  $("#dlg-img").src = $("#live-img").src;
+  $("#dlg-cap").textContent = `${shownEvent.pieza} · ${viewName(shownEvent.vista)}${shownEvent.ts?' · '+fmtTs(shownEvent.ts):' · Sin registrar'}`;
+  $("#dlg").showModal();
+};
+function renderSummary() {
+  const stats = STATS[liveStation] || { conteo: {}, top: [] };
+  const counts = stats.conteo;
+  const ok = counts.OK || 0,
+    bad = counts.DEFECTO || 0,
+    review = counts.REVISAR || 0,
+    total = ok + bad + review;
+  $("#metric-total").textContent = num(total);
+  $("#metric-ok").textContent = num(ok);
+  $("#metric-bad").textContent = num(bad);
+  $("#metric-review").textContent = num(review);
+  $("#metric-rate").textContent = total
+    ? pct(ok / total) + " de los registros"
+    : "Sin registros en las últimas 24 h";
+  const max = Math.max(...stats.top.map((item) => item.n), 1);
+  $("#defect-bars").innerHTML =
+    stats.top
+      .map(
+        (item) =>
+          `<div class="defect-row"><div><span>${esc(item.nombre)}</span><strong>${num(item.n)} registros</strong></div><div class="defect-track"><i style="width:${(item.n / max) * 100}%"></i></div></div>`,
+      )
+      .join("") ||
+    '<p class="muted small">Sin defectos registrados en este periodo.</p>';
 }
-
-$("#kiosk").onclick = () => { document.body.classList.add("kiosk"); document.documentElement.requestFullscreen?.().catch(() => {}); };
-$("#exit-kiosk").onclick = () => { document.body.classList.remove("kiosk"); document.exitFullscreen?.().catch(() => {}); };
-
-/* ---------------- tablero ---------------- */
-let STATS = {};
-async function loadBoard() {
-  STATS = await api("/api/stats?horas=24");
-  $("#cards").innerHTML = Object.keys(CAT.estaciones).map((s) => `<div class="panel card" id="card-${s}"></div>`).join("");
-  Object.keys(CAT.estaciones).forEach(updateCard);
+async function refreshStats() {
+  if (statsRequest) return statsRequest;
+  statsRequest = api("/api/stats?horas=24")
+    .then((stats) => {
+      STATS = stats;
+      renderSummary();
+      renderCards();
+    })
+    .finally(() => {
+      statsRequest = null;
+    });
+  return statsRequest;
 }
-function updateCard(s) {
-  const el = $("#card-" + s); if (!el) return;
-  const info = CAT.estaciones[s], st = STATS[s] || { conteo: {}, top: [] }, last = lastBy[s];
-  const c = st.conteo, ok = c.OK || 0, bad = c.DEFECTO || 0, rev = c.REVISAR || 0, tot = ok + bad + rev || 1;
-  el.innerHTML = `
-    <h3>${s} · ${info.nombre} <span class="tag">${info.implementada ? "Lupa" : "simulada"}</span>
-      ${last ? `<span class="pill ${last.veredicto}" style="margin-left:auto">${last.veredicto}</span>` : ""}</h3>
-    <div class="thumb">${last && last.fuente === "camara" && last.tiene_img !== 0 ? `<img src="/api/image/${last.id}" alt="">` : ""}</div>
-    <div class="stats"><div><b>${ok}</b><span>OK</span></div><div><b style="color:var(--bad)">${bad}</b><span>Defecto</span></div><div><b style="color:var(--warn)">${rev}</b><span>Revisar</span></div></div>
-    <div class="bar"><i style="width:${ok / tot * 100}%;background:var(--ok)"></i><i style="width:${bad / tot * 100}%;background:var(--bad)"></i><i style="width:${rev / tot * 100}%;background:var(--warn)"></i></div>
-    <p class="muted" style="font-size:13px;margin:10px 0 0">Tasa de defecto: <b>${(bad / tot * 100).toFixed(1)} %</b><br>
-    Más frecuentes: ${st.top.map((t) => `${t.nombre} (${t.n})`).join(", ") || "—"}</p>`;
+function scheduleStats() {
+  if (!statsTimer)
+    statsTimer = setTimeout(() => {
+      statsTimer = null;
+      run(refreshStats);
+    }, 1500);
 }
+function renderCards() {
+  $("#cards").innerHTML = Object.entries(CAT.estaciones)
+    .map(([station, info]) => {
+      const counts = STATS[station]?.conteo || {},
+        ok = counts.OK || 0,
+        bad = counts.DEFECTO || 0,
+        review = counts.REVISAR || 0,
+        total = ok + bad + review;
+      const last = lastBy[station],
+        hasImage = last?.fuente === "camara" && last.tiene_img !== 0;
+      return `<article class="panel card"><div class="station-card-head"><strong class="station-id">${station}</strong><span class="tag">${station === "PC08" ? "ESTACIÓN PROPUESTA" : "INTEGRACIÓN FUTURA"}</span></div><h3>${esc(info.nombre)}</h3><div class="thumb">${hasImage ? `<img src="/api/image/${Number(last.id)}" alt="Última captura de ${station}">` : "<span>Sin imagen conservada</span>"}${last ? pill(last.veredicto) : ""}</div><div class="stats"><div><b>${num(ok)}</b><span>OK</span></div><div><b>${num(bad)}</b><span>Defecto</span></div><div><b>${num(review)}</b><span>Revisar</span></div></div><div class="bar" aria-hidden="true"><i style="width:${total ? (ok / total) * 100 : 0}%;background:var(--ok)"></i><i style="width:${total ? (bad / total) * 100 : 0}%;background:var(--bad)"></i><i style="width:${total ? (review / total) * 100 : 0}%;background:#c58b2e"></i></div><p class="card-note">${num(total)} casos y validaciones<br>Historial de esta estación.</p><button class="btn full-width" data-open-station="${station}">Abrir estación</button></article>`;
+    })
+    .join("");
+}
+$("#cards").addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-open-station]");
+  if (button) {
+    selectStation(button.dataset.openStation);
+    switchView("live");
+  }
+});
+$("#refresh-board").onclick = () => run(refreshStats);
+function remember(event) {
+  lastBy[event.estacion] = event;
+  if(!feed.some(item=>item.id===event.id))feed.unshift(event);
+  feed.length = Math.min(feed.length, 200);
+}
+function connect() {
+  const stream = new EventSource("/api/stream");
+  stream.onopen = () => {
+    $("#live-dot").classList.add("live");
+    $("#conn").textContent = "Servicio conectado";
+  };
+  stream.onerror = () => {
+    $("#live-dot").classList.remove("live");
+    $("#conn").textContent = "Reconectando…";
+  };
+  stream.addEventListener("inspeccion", (message) => {
+    try {
+      const event = JSON.parse(message.data);
+      remember(event);
+      if (event.estacion === liveStation) {
+        // El resultado solicitado o la muestra elegida conservan el foco.
+        renderFeed();
+      }
+      if (activeView === "board") renderCards();
+      scheduleStats();
+    } catch {
+      showError(new Error("Se recibió un registro que no se pudo mostrar."));
+    }
+  });
+  window.addEventListener("pagehide", () => stream.close(), { once: true });
+}
+$("#kiosk").onclick = () => {
+  document.body.classList.add("kiosk");
+  document.documentElement.requestFullscreen?.().catch(() => {});
+};
+$("#exit-kiosk").onclick = () => {
+  document.body.classList.remove("kiosk");
+  if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+};
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement) document.body.classList.remove("kiosk");
+});
 
-/* ---------------- historial ---------------- */
-let page = 0; const PAGE = 25;
 function fillFilters() {
-  const f = $("#filters");
-  f.estacion.innerHTML = `<option value="">Todas</option>` + Object.entries(CAT.estaciones).map(([k, v]) => `<option value="${k}">${k} ${v.nombre}</option>`).join("");
-  f.defecto.innerHTML = `<option value="">Todos</option>` + Object.entries(CAT.por_estacion).map(([s, ds]) =>
-    `<optgroup label="${s} ${CAT.estaciones[s].nombre}">` + ds.map((d) =>
-      `<option value="${d}">${defName(d)}${CAT.defectos[d].estaciones.length > 1 ? " (PC10 · PC12)" : ""}</option>`).join("") + "</optgroup>").join("");
+  const form = $("#filters");
+  form.elements.estacion.innerHTML =
+    '<option value="">Todas</option>' +
+    Object.entries(CAT.estaciones)
+      .map(
+        ([station, info]) =>
+          `<option value="${station}">${station} · ${esc(info.nombre)}</option>`,
+      )
+      .join("");
+  form.elements.defecto.innerHTML =
+    '<option value="">Todos</option>' +
+    Object.entries(CAT.defectos)
+      .map(
+        ([code, info]) =>
+          `<option value="${code}">${esc(info.nombre)} · ${info.estaciones.join("/")}</option>`,
+      )
+      .join("");
+  form.elements.estacion.value = "PC08";
 }
-function qs() {
-  const f = new FormData($("#filters")); const p = new URLSearchParams();
-  for (const [k, v] of f) if (v) p.set(k, v);
-  return p;
+function queryFilters() {
+  const params = new URLSearchParams();
+  for (const [key, value] of new FormData($("#filters")))
+    if (value) params.set(key, value);
+  return params;
 }
 async function loadHistory() {
-  const p = qs(); p.set("limit", PAGE); p.set("offset", page * PAGE);
-  const d = await api("/api/history?" + p);
-  const def = p.get("defecto");
-  const banner = $("#multi-banner");
-  if (def && CAT.defectos[def].estaciones.length > 1 && !p.get("estacion")) {
-    banner.hidden = false;
-    banner.textContent = `${defName(def)} se registra en ${CAT.defectos[def].estaciones.join(" y ")}. Es el mismo código de defecto; la columna Estación indica dónde se detectó. Filtra por estación para separarlos.`;
-  } else banner.hidden = true;
-  $("#rows").innerHTML = d.items.map((r) => `<tr>
-    <td>${fmtTs(r.ts)}</td><td>${r.estacion} ${r.estacion_nombre}</td><td>${r.pieza}</td>
-    <td><span class="pill ${r.veredicto}">${r.veredicto}</span></td>
-    <td>${r.defecto ? defName(r.defecto) + multiTag(r.defecto) : "—"}</td>
-    <td class="num">${pct(r.confianza)}</td><td class="num">${r.medida_mm != null ? r.medida_mm + " mm" : "—"}</td>
-    <td>${r.fuente === "camara" ? "cámara" : r.fuente}${r.usuario ? " · " + r.usuario : ""}</td>
-    <td>${r.tiene_img ? `<a href="#" data-img="${r.id}" data-cap="${r.pieza} · ${r.vista}">ver</a>` : "—"}</td></tr>`).join("")
-    || `<tr><td colspan="9" class="muted">Sin resultados para estos filtros.</td></tr>`;
-  const pages = Math.max(1, Math.ceil(d.total / PAGE));
-  $("#page").textContent = `Página ${page + 1} de ${pages} · ${d.total} registros`;
-  $("#prev").disabled = page === 0; $("#next").disabled = page + 1 >= pages;
-  const csv = qs(); $("#csv").href = "/api/history.csv?" + csv;
+  const ticket = ++historyRequest,
+    params = queryFilters();
+  params.set("limit", PAGE);
+  params.set("offset", page * PAGE);
+  const data = await api("/api/history?" + params);
+  if (ticket !== historyRequest) return;
+  const pages = Math.max(1, Math.ceil(data.total / PAGE));
+  if (page >= pages) {
+    page = pages - 1;
+    return loadHistory();
+  }
+  const defect = params.get("defecto"),
+    stations = CAT.defectos[defect]?.estaciones;
+  $("#multi-banner").hidden = !(
+    stations?.length > 1 && !params.get("estacion")
+  );
+  if (!$("#multi-banner").hidden)
+    $("#multi-banner").textContent =
+      `${defName(defect)} se registra en ${stations.join(" y ")}. La columna Estación distingue su origen.`;
+  $("#rows").innerHTML =
+    data.items
+      .map(
+        (row) =>
+          `<tr><td>${fmtTs(row.ts)}</td><td>${esc(row.estacion)}</td><td class="mono">${esc(row.pieza)}</td><td>${pill(row.veredicto)}</td><td>${esc(caseFinding(row))}</td><td class="num">${row.fuente === "instrumento" ? "No aplica" : pct(row.confianza)}</td><td class="num">${row.medida_mm != null ? esc(row.medida_mm) + " mm" : "—"}</td><td>${row.fuente === "instrumento" ? "Calidad" : row.fuente === "archivo" ? "Archivo de caso" : "Dataset"}${row.usuario ? " · " + esc(row.usuario) : ""}</td><td>${row.tiene_img ? `<button class="text-btn" data-img="${Number(row.id)}" data-cap="${esc(row.pieza + " · " + viewName(row.vista))}">Ver imagen</button><button class="text-btn" data-case="${Number(row.id)}">Abrir caso</button>` : "—"}</td></tr>`,
+      )
+      .join("") ||
+    '<tr><td colspan="9" class="muted">Sin resultados para estos filtros.</td></tr>';
+  $("#page").textContent =
+    `Página ${page + 1} de ${pages} · ${num(data.total)} registros`;
+  $("#prev").disabled = page === 0;
+  $("#next").disabled = page + 1 >= pages;
+  $("#csv").href = "/api/history.csv?" + queryFilters();
 }
-$("#filters").addEventListener("submit", (e) => { e.preventDefault(); page = 0; loadHistory(); });
-$("#reset").onclick = () => { $("#filters").reset(); page = 0; loadHistory(); };
-$("#prev").onclick = () => { page--; loadHistory(); };
-$("#next").onclick = () => { page++; loadHistory(); };
-$("#rows").addEventListener("click", (e) => {
-  const a = e.target.closest("a[data-img]"); if (!a) return;
-  e.preventDefault();
-  $("#dlg-img").src = "/api/image/" + a.dataset.img; $("#dlg-cap").textContent = a.dataset.cap;
+$("#filters").addEventListener("submit", (event) => {
+  event.preventDefault();
+  page = 0;
+  run(loadHistory);
+});
+$("#reset").onclick = () => {
+  HTMLFormElement.prototype.reset.call($("#filters"));
+  page = 0;
+  run(loadHistory);
+};
+$("#prev").onclick = () => {
+  if (page > 0) {
+    page--;
+    run(loadHistory);
+  }
+};
+$("#next").onclick = () => {
+  page++;
+  run(loadHistory);
+};
+$("#open-history").onclick = () => {
+  $("#filters").elements.estacion.value = liveStation;
+  page = 0;
+  switchView("hist");
+};
+$("#rows").addEventListener("click", (event) => {
+  const caseButton=event.target.closest("button[data-case]");
+  if(caseButton){run(async()=>{const record=await api("/api/cases/"+Number(caseButton.dataset.case));selectRecordedCase(record);switchView("live");});return;}
+  const button = event.target.closest("button[data-img]");
+  if (!button) return;
+  $("#dlg-img").src = "/api/image/" + Number(button.dataset.img);
+  $("#dlg-cap").textContent = button.dataset.cap + " · Captura del caso";
   $("#dlg").showModal();
 });
-
-/* ---------------- registro manual ---------------- */
-function fillManual() {
-  $("#m-st").innerHTML = Object.entries(CAT.estaciones).map(([k, v]) => `<option value="${k}">${k} ${v.nombre}</option>`).join("");
-  const sync = () => { $("#m-def").innerHTML = `<option value="">(ninguno)</option>` + CAT.por_estacion[$("#m-st").value].map((d) => `<option value="${d}">${defName(d)}</option>`).join(""); };
-  $("#m-st").onchange = sync; sync();
+$("#dlg").addEventListener("click", (event) => {
+  if (event.target === event.currentTarget) {
+    const box = event.currentTarget.getBoundingClientRect();
+    if (
+      event.clientX < box.left ||
+      event.clientX > box.right ||
+      event.clientY < box.top ||
+      event.clientY > box.bottom
+    )
+      event.currentTarget.close();
+  }
+});
+function fillManualDefects() {
+  $("#m-def").innerHTML =
+    '<option value="">Sin defecto</option>' +
+    CAT.por_estacion[$("#m-st").value]
+      .map((code) => `<option value="${code}">${esc(defName(code))}</option>`)
+      .join("");
 }
-$("#manual-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const f = Object.fromEntries(new FormData(e.target));
-  f.medida_mm = f.medida_mm ? parseFloat(f.medida_mm) : null;
-  const r = await fetch("/api/manual", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f) });
-  $("#m-msg").textContent = r.ok ? "Registrado." : "Error: " + (await r.json()).detail;
+function fillManual() {
+  $("#m-st").innerHTML = Object.entries(CAT.estaciones)
+    .map(
+      ([station, info]) =>
+        `<option value="${station}">${station} · ${esc(info.nombre)}</option>`,
+    )
+    .join("");
+  fillManualDefects();
+  $("#m-st").onchange = fillManualDefects;
+}
+$("#review-piece").onclick = () => {
+  if (!shownEvent) return;
+  const event = { ...shownEvent },
+    form = $("#manual-form");
+  form.elements.estacion.value = event.estacion;
+  fillManualDefects();
+  form.elements.pieza.value = event.pieza;
+  form.elements.defecto.value = event.defecto || "";
+  form.elements.medida_mm.value = event.medida_mm ?? "";
+  form.elements.veredicto.value = event.veredicto === "OK" ? "OK" : "DEFECTO";
+  $("#m-msg").textContent =
+    "Confirma el veredicto y la medida antes de guardar.";
+  switchView("manual");
+};
+$("#manual-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const form = event.target,
+    button = form.querySelector('button[type="submit"]'),
+    message = $("#m-msg");
+  button.disabled = true;
+  const body = Object.fromEntries(new FormData(form));
+  body.pieza = body.pieza.trim();
+  body.medida_mm = body.medida_mm === "" ? null : Number(body.medida_mm);
+  if (!body.pieza) {
+    message.textContent = "Escribe el identificador de la pieza.";
+    message.className = "form-message error";
+    button.disabled = false;
+    return;
+  }
+  try {
+    await api("/api/manual", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    message.textContent = `Validación guardada para ${body.pieza}. Puedes consultarla en Trazabilidad.`;
+    message.className = "form-message success";
+    await refreshStats();
+  } catch (error) {
+    message.textContent = error.message;
+    message.className = "form-message error";
+  } finally {
+    button.disabled = false;
+  }
+});
+run(async () => {
+  [ME, CAT] = await Promise.all([api("/api/me"), api("/api/catalog")]);
+  $("#who").textContent = ME.usuario;
+  $("#avatar").textContent = ME.usuario.slice(0, 2).toUpperCase();
+  $("#user-role").textContent =
+    {
+      calidad: "Equipo de calidad",
+      admin: "Administración",
+      operador: "Operación · evaluación de casos",
+    }[ME.rol] || ME.rol;
+  $("#tab-manual").hidden = !canValidate();
+  $("#today").textContent = new Date().toLocaleDateString("es-SV", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "America/El_Salvador",
+  });
+  buildSeg();
+  fillFilters();
+  fillManual();
+  const [history, ...latest] = await Promise.all([
+    api("/api/history?limit=90"),
+    ...Object.keys(CAT.estaciones).map((station) =>
+      api("/api/history?limit=1&estacion=" + station),
+    ),
+  ]);
+  history.items.slice().reverse().forEach(remember);
+  latest.forEach((result) => {
+    if (result.items[0]) lastBy[result.items[0].estacion] = result.items[0];
+  });
+  await loadSamples();
+  startExhibition();
+  renderFeed();
+  await refreshStats();
+  connect();
+  setInterval(() => {
+    if (!document.hidden) run(refreshStats);
+  }, 30000);
 });
 
-/* ---------------- inicio ---------------- */
-(async () => {
-  [ME, CAT] = await Promise.all([api("/api/me"), api("/api/catalog")]);
-  $("#who").textContent = `${ME.usuario} · ${ME.rol}`;
-  $("#tab-manual").hidden = !["calidad", "admin"].includes(ME.rol);
-  buildSeg(); fillFilters(); fillManual();
-  const h = await api("/api/history?limit=60");
-  h.items.reverse().forEach((ev) => { lastBy[ev.estacion] = ev; feed.unshift(ev); });
-  showLive(lastBy[liveStation]); renderFeed();
-  connect();
-})();
+// La exhibición es solo una presentación local: nunca POST ni escritura de historial.
+let sampleItems=[], sampleIndex=0, exhibitionTimer=null, pendingCaseFile=null, casePreviewURL=null, evaluatingCase=false;
+function stopExhibition(){clearInterval(exhibitionTimer);exhibitionTimer=null;}
+function disposeCasePreview(){if(casePreviewURL)URL.revokeObjectURL(casePreviewURL);casePreviewURL=null;}
+function resetCaseFile(){disposeCasePreview();pendingCaseFile=null;$('#case-file').value='';$('#upload-case-view').hidden=true;}
+function showSample(sample){
+  if(!sample)return;
+  $('#sample-select').value=sample.id;
+  $('#sample-reference').textContent='Etiqueta de referencia: '+sample.labels.join(' + ')+' · '+sample.batch+' · no es una predicción';
+  showLive({kind:'exhibicion',image_url:sample.image_url,sample_id:sample.id,pieza:sample.id,vista:({S:'superficie',C:'canto',T:'oblicua'})[sample.view],fuente:'dataset'});
+  $('#evaluate-case').disabled=false;
+  $('#evaluate-case').textContent='Evaluar caso y guardar';
+}
+function startExhibition(){
+  stopExhibition();resetCaseFile();
+  if(liveStation!=='PC08')return;
+  setPaused(false);
+  if(!sampleItems.length){showLive(null);$('#case-message').textContent='El catálogo está vacío. Configura DATASET_DIR en el servidor.';$('#evaluate-case').disabled=true;return;}
+  showSample(sampleItems[sampleIndex%sampleItems.length]);
+  exhibitionTimer=setInterval(()=>{if(!document.hidden&&!evaluatingCase){sampleIndex=(sampleIndex+1)%sampleItems.length;showSample(sampleItems[sampleIndex]);}},8000);
+}
+function chooseSample(id){
+  const index=sampleItems.findIndex(s=>s.id===id);if(index<0)return;
+  liveStation='PC08';$('.case-controls').hidden=false;buildSeg();resetCaseFile();stopExhibition();sampleIndex=index;setPaused(true);showSample(sampleItems[index]);
+  $('#case-message').textContent='Muestra seleccionada. Solo se guardará un registro al evaluar el caso.';
+  if(activeView!=='live')switchView('live');
+}
+function selectRecordedCase(record){
+ stopExhibition();resetCaseFile();liveStation=record.estacion;buildSeg();$('.case-controls').hidden=liveStation!=='PC08';setPaused(true);
+ if(record.sample_id){sampleIndex=sampleItems.findIndex(s=>s.id===record.sample_id);showSample(sampleItems[sampleIndex]);}
+ else $('#sample-reference').textContent='Archivo conservado con el caso · fuera del dataset';
+ showLive(record);$('#evaluate-case').disabled=!record.sample_id;
+ $('#evaluate-case').textContent='Evaluar de nuevo y guardar';
+ $('#case-message').textContent=record.sample_id?'Caso archivado. Una nueva evaluación generará otro registro.':'Caso archivado de un archivo. Para otro análisis, elige una muestra o sube una imagen.';
+}
+async function loadSamples(){
+  const data=await api('/api/samples');sampleItems=data.items;
+  $('#sample-select').innerHTML=sampleItems.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.id+' · '+s.labels.join(' + '))+'</option>').join('');
+  renderLibrary();
+}
+function renderLibrary(){
+  const q=$('#library-search').value.toLocaleLowerCase(),view=$('#library-view').value;
+  const shown=sampleItems.filter(s=>(!view||s.view===view)&&(!q||(s.id+' '+s.labels.join(' ')).toLocaleLowerCase().includes(q)));
+  $('#library-count').textContent=shown.length+' de '+sampleItems.length+' imágenes';
+  $('#sample-grid').innerHTML=shown.map(s=>'<button class="sample-card" data-sample="'+esc(s.id)+'"><img loading="lazy" src="'+esc(s.image_url)+'" alt="Referencia sintética '+esc(s.labels.join(' + '))+'"><strong>'+esc(s.labels.join(' + '))+'</strong><span>'+esc(s.id)+' · '+esc(({S:'Superficie',C:'Canto',T:'Oblicua'})[s.view])+'</span><small>'+esc(s.batch)+' · Seleccionar para un caso</small></button>').join('');
+}
+$('#sample-select').onchange=e=>chooseSample(e.target.value);
+$('#library-search').oninput=renderLibrary;$('#library-view').onchange=renderLibrary;
+$('#sample-grid').onclick=e=>{const b=e.target.closest('[data-sample]');if(b)chooseSample(b.dataset.sample)};
+$('#pick-case-file').onclick=()=>$('#case-file').click();
+$('#case-file').onchange=e=>{
+ const file=e.target.files[0];if(!file)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>15*1024*1024){$('#case-message').textContent='Selecciona JPG, PNG o WebP de hasta 15 MB.';return;}
+ stopExhibition();resetCaseFile();pendingCaseFile=file;casePreviewURL=URL.createObjectURL(file);setPaused(true);
+ $('#upload-case-view').hidden=false;$('#case-file-name').textContent=file.name;$('#sample-reference').textContent='Archivo para este caso · no se añade a la exhibición';
+ showLive({kind:'carga',pieza:file.name,vista:({S:'superficie',C:'canto',T:'oblicua'})[$('#case-view').value],image_url:casePreviewURL,fuente:'archivo'});
+ $('#case-message').textContent='Archivo preparado. Al evaluar se conservarán la captura y el resultado en el historial, fuera del dataset.';
+ $('#evaluate-case').disabled=false;$('#evaluate-case').textContent='Evaluar caso y guardar';
+};
+$('#case-view').onchange=()=>{if(pendingCaseFile)showLive({kind:'carga',pieza:pendingCaseFile.name,vista:({S:'superficie',C:'canto',T:'oblicua'})[$('#case-view').value],image_url:casePreviewURL,fuente:'archivo'})};
+$('#discard-case-file').onclick=()=>chooseSample($('#sample-select').value);
+$('#evaluate-case').onclick=()=>run(async()=>{
+ if(evaluatingCase)return;
+ stopExhibition();setPaused(true);evaluatingCase=true;
+ $('#evaluate-case').disabled=true;$('#sample-select').disabled=true;$('#pick-case-file').disabled=true;
+ $('#case-message').textContent='Analizando y guardando el caso…';
+ const body=new FormData();
+ if(pendingCaseFile){body.append('file',pendingCaseFile);body.append('view',$('#case-view').value)}else body.append('sample_id',$('#sample-select').value);
+ try{
+   const result=await api('/api/evaluate',{method:'POST',body});
+   showLive(result);
+   if(!feed.some(e=>e.id===result.id))remember(result);
+   renderFeed();await refreshStats();
+   $('#case-message').textContent='Caso '+result.pieza+' guardado en la base de datos. Puedes abrirlo desde Trazabilidad.';
+   $('#inspection-state-title').textContent='Evaluación guardada';
+   $('#inspection-state-copy').textContent='La captura y los indicios están conservados. El resultado requiere revisión de calidad.';
+   $('#evaluate-case').textContent='Evaluar de nuevo y guardar';
+ }catch(error){$('#case-message').textContent=error.message;throw error}
+ finally{evaluatingCase=false;$('#evaluate-case').disabled=false;$('#sample-select').disabled=false;$('#pick-case-file').disabled=false;}
+});
+window.addEventListener('pagehide',()=>{stopExhibition();disposeCasePreview()});
+let installPrompt;
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;$('#install-app').hidden=false});
+$('#install-app').onclick=async()=>{if(installPrompt){await installPrompt.prompt();installPrompt=null;$('#install-app').hidden=true}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});

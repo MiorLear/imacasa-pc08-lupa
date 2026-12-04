@@ -19,7 +19,13 @@ services:
     environment:
       UI_USERS: ${UI_USERS:?define UI_USERS en .env}
       SESSION_SECRET: ${SESSION_SECRET:-}
-    volumes: ["ui-data:/app/data"]
+      API_TOKEN: ${API_TOKEN:?define API_TOKEN en .env}
+      DATASET_DIR: /app/dataset
+      MODEL_DIR: ${MODEL_CONTAINER_DIR:-}
+    volumes:
+      - ui-data:/app/data
+      - ${DATASET_DIR:-./ui/data/dataset}:/app/dataset:ro
+      - ${MODEL_DIR:-./ui/data/models}:/app/models:ro
     restart: unless-stopped
 volumes:
   ui-data:

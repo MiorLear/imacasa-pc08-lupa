@@ -11,5 +11,8 @@ docs/evidencias/curl_tunel_resumen.txt
 # Generados
 __pycache__/
 *.db
+*.db-wal
+*.db-shm
 ui/data/
 node_modules/
+.venv/

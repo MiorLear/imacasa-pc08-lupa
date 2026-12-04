@@ -7,7 +7,7 @@ Prototipo de UI del Equipo Lupa (IMACASA, inspeccion visual de machetes).
 - Historial filtrable por estacion, fecha, defecto y veredicto, con exportacion CSV.
 - Registro manual de resultados de instrumento (lo que la camara no resuelve).
 
-Los datos son simulados: todavia no hay fotos etiquetadas ni modelo entrenado.
+Dataset sintético; clasificación experimental opcional y regiones por filtros.
 """
 from __future__ import annotations
 
@@ -22,11 +22,17 @@ import random
 import secrets
 import sqlite3
 import time
-from contextlib import asynccontextmanager
+import uuid
+import io
+from contextlib import asynccontextmanager, closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import FastAPI, Form, HTTPException, Request, UploadFile, File
+from starlette.concurrency import run_in_threadpool
+from PIL import Image, ImageDraw
+from pc08_runtime import SampleCatalog, prepare_image, analyze_image, MAX_BYTES
+from pc08_ml import ModelBundle, attach_prediction
 from fastapi.responses import (FileResponse, HTMLResponse, JSONResponse, RedirectResponse,
                                Response, StreamingResponse)
 from fastapi.staticfiles import StaticFiles
@@ -125,6 +131,10 @@ def insert(conn: sqlite3.Connection, ev: dict) -> int:
     cur = conn.execute(
         "INSERT INTO inspecciones(ts,estacion,pieza,veredicto,defecto,confianza,vista,medida_mm,fuente,usuario,svg)"
         " VALUES(:ts,:estacion,:pieza,:veredicto,:defecto,:confianza,:vista,:medida_mm,:fuente,:usuario,:svg)", ev)
+    extras={k:ev[k] for k in ['kind','sample_id','image_blob','image_mime','analysis_json','image_sha256'] if k in ev}
+    if 'kind' not in extras and ev.get('fuente')=='instrumento':extras['kind']='validacion'
+    if extras:
+        conn.execute('UPDATE inspecciones SET '+','.join(k+'=?' for k in extras)+' WHERE id=?',list(extras.values())+[cur.lastrowid])
     conn.commit()
     return cur.lastrowid
 
@@ -149,7 +159,13 @@ subscribers: set[asyncio.Queue] = set()
 
 
 def public(row: dict) -> dict:
-    d = {k: v for k, v in row.items() if k != "svg"}
+    d = {k: v for k, v in row.items() if k not in ("svg","image_blob","analysis_json")}
+    if row.get('analysis_json'):
+        d['analysis']=json.loads(row['analysis_json'])
+    if row.get('kind')=='evaluacion':d['confianza']=None
+    has_image=bool(row['tiene_img']) if 'tiene_img' in row else bool(row.get('svg') or row.get('image_blob'))
+    d['tiene_img']=int(has_image)
+    if d.get('id') and has_image:d['image_url']='/api/image/'+str(d['id'])
     if d.get("defecto"):
         d["defecto_nombre"] = DEFECTS[d["defecto"]][0]
     d["estacion_nombre"] = STATIONS[d["estacion"]]["nombre"]
@@ -181,19 +197,133 @@ async def simulator(conn: sqlite3.Connection) -> None:
 async def lifespan(_app: FastAPI):
     Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
     conn = db()
+    conn.execute("PRAGMA journal_mode=WAL")
     conn.executescript(SCHEMA)
-    seed_history(conn)
-    task = asyncio.create_task(simulator(conn))
+    columns={r[1] for r in conn.execute('PRAGMA table_info(inspecciones)')}
+    for name,definition in {'kind':"TEXT NOT NULL DEFAULT 'simulacion'",'sample_id':'TEXT','image_blob':'BLOB','image_mime':'TEXT','analysis_json':'TEXT','image_sha256':'TEXT'}.items():
+        if name not in columns:conn.execute('ALTER TABLE inspecciones ADD COLUMN '+name+' '+definition)
+    conn.commit()
+    _app.state.samples=SampleCatalog(os.environ.get('DATASET_DIR',str(BASE/'data'/'dataset')))
+    model_dir=os.environ.get('MODEL_DIR','').strip()
+    _app.state.models=ModelBundle(model_dir) if model_dir else None
+    task=None
+    if os.environ.get('ENABLE_LEGACY_SIMULATOR')=='1':
+        seed_history(conn)
+        task=asyncio.create_task(simulator(conn))
     _app.state.conn = conn
     yield
-    task.cancel()
+    if task:
+        task.cancel()
+        try:await task
+        except asyncio.CancelledError:pass
     conn.close()
 
 
-app = FastAPI(title="Lupa - Inspeccion IMACASA", lifespan=lifespan, docs_url=None, redoc_url=None)
+app = FastAPI(title="Sistema de control de calidad", lifespan=lifespan, docs_url=None, redoc_url=None)
 app.add_middleware(SessionMiddleware, secret_key=SESSION_SECRET, session_cookie="lupa_sesion",
                    max_age=8 * 3600, same_site="strict", https_only=os.environ.get("COOKIE_SECURE") == "1")
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
+
+
+@app.get('/manifest.webmanifest')
+def webmanifest():
+    return FileResponse(BASE/'static'/'manifest.webmanifest',media_type='application/manifest+json')
+
+
+@app.get('/sw.js')
+def service_worker():
+    return FileResponse(BASE/'static'/'sw.js',media_type='application/javascript',headers={'Cache-Control':'no-cache','Service-Worker-Allowed':'/'})
+
+
+@app.get('/health')
+def health():
+    return {'status':'ok','dataset_images':len(app.state.samples.items),'trained_model':app.state.models is not None}
+
+
+def bearer_actor(request):
+    scheme,_,token=request.headers.get('authorization','').partition(' ')
+    expected=os.environ.get('API_TOKEN','')
+    if scheme.lower()!='bearer' or not expected or not hmac.compare_digest(token.encode(),expected.encode()):
+        raise HTTPException(401,'Token Bearer requerido',headers={'WWW-Authenticate':'Bearer'})
+    return {'usuario':'servicio','rol':'servicio'}
+
+
+def api_actor(request):
+    if request.headers.get('authorization'):return bearer_actor(request)
+    return current_user(request)
+
+
+@app.get('/info')
+def service_info(request: Request):
+    bearer_actor(request)
+    return {'sistema':'Sistema de control de calidad','equipo':os.environ.get('EQUIPO','PC08'),'estacion':'PC08','version':'0.3.0',
+            'timestamp':datetime.now(timezone.utc).isoformat(),'model':app.state.models.registry['run_id'] if app.state.models else 'pc08-exploratorio-0.3','trained_model':app.state.models is not None,
+            'probabilities_calibrated':False,'localization_trained':False,
+            'samples_endpoint':'/api/samples','evaluate_endpoint':'/api/evaluate'}
+
+
+@app.get('/api/samples')
+def sample_list(request: Request,view: str='',q: str=''):
+    api_actor(request)
+    items=[s for s in app.state.samples.items if (not view or s['view']==view) and (not q or q.casefold() in (' '.join(s['labels'])+' '+s['id']).casefold())]
+    return {'total':len(items),'items':[app.state.samples.public(s) for s in items],
+            'label_status':'referencia_tentativa','model_status':'clasificacion_ml_experimental' if app.state.models else 'reglas_exploratorias_sin_modelo_ml'}
+
+
+@app.get('/api/models/report')
+def model_report(request: Request):
+    api_actor(request)
+    if not app.state.models:raise HTTPException(404,'No hay modelos configurados.')
+    return FileResponse(app.state.models.root/'report.html',media_type='text/html',headers={'Cache-Control':'private, no-store'})
+
+
+@app.get('/api/samples/{sid}/image')
+def sample_image(request: Request,sid: str):
+    api_actor(request)
+    row=app.state.samples.by_id.get(sid)
+    if not row:raise HTTPException(404,'Muestra no encontrada')
+    mime={'.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp'}[Path(row['file']).suffix.lower()]
+    return FileResponse(app.state.samples.root/row['file'],media_type=mime,headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'})
+
+
+@app.post('/api/evaluate')
+async def evaluate_case(request: Request,sample_id: str=Form(''),view: str=Form('S'),file: UploadFile|None=File(None)):
+    actor=api_actor(request)
+    if bool(sample_id)==bool(file):raise HTTPException(422,'Selecciona una muestra o sube una imagen, solo una de las dos.')
+    if sample_id:
+        sample=app.state.samples.by_id.get(sample_id)
+        if not sample:raise HTTPException(404,'Muestra no encontrada')
+        raw=app.state.samples.read(sample_id);view=sample['view'];source='dataset'
+    else:
+        raw=await file.read(MAX_BYTES+1);source='archivo'
+    try:
+        im,normalized=await run_in_threadpool(prepare_image,raw)
+        analysis=await run_in_threadpool(analyze_image,im,view)
+        analysis=await run_in_threadpool(attach_prediction,analysis,im,view,app.state.models)
+    except ValueError as exc:raise HTTPException(422,str(exc)) from exc
+    analysis['input_sha256']=hashlib.sha256(raw).hexdigest()
+    if analysis.get('trained_model'):
+        entry=app.state.models.registry['views'][view]
+        analysis['ml']['input_partition']='train' if sample_id in entry['train_ids'] else 'test' if sample_id in entry['test_ids'] else 'external'
+    ev={'ts':datetime.now(timezone.utc).isoformat(timespec='seconds'),'estacion':'PC08',
+        'pieza':'CASO-'+uuid.uuid4().hex[:10].upper(),'veredicto':'REVISAR','defecto':None,
+        'confianza':0.,'vista':{'S':'superficie','C':'canto','T':'oblicua'}[view],'medida_mm':None,
+        'fuente':source,'usuario':actor['usuario'],'svg':None,'kind':'evaluacion',
+        'sample_id':sample_id or None,'image_blob':normalized,'image_mime':'image/jpeg',
+        'image_sha256':hashlib.sha256(normalized).hexdigest(),'analysis_json':json.dumps(analysis,ensure_ascii=False)}
+    with closing(db()) as conn:ev['id']=insert(conn,ev)
+    event=public(ev)
+    await broadcast(event)
+    return JSONResponse(event,status_code=201)
+
+
+@app.get('/api/cases/{iid}')
+def case_detail(request: Request,iid: int):
+    api_actor(request)
+    with closing(db()) as conn:
+        row=conn.execute('SELECT '+COLS+', (image_blob IS NOT NULL OR svg IS NOT NULL) AS tiene_img FROM inspecciones WHERE id=? AND kind<>?',(iid,'simulacion')).fetchone()
+    if not row:raise HTTPException(404,'Caso no encontrado')
+    return public(dict(row))
 
 
 def current_user(request: Request) -> dict:
@@ -286,7 +416,7 @@ async def stream(request: Request):
 
 
 def _filters(estacion, defecto, veredicto, desde, hasta):
-    where, args = [], []
+    where, args = ["kind <> 'simulacion'"], []
     if estacion:
         where.append("estacion = ?"); args.append(estacion)
     if defecto:
@@ -300,7 +430,7 @@ def _filters(estacion, defecto, veredicto, desde, hasta):
     return (" WHERE " + " AND ".join(where)) if where else "", args
 
 
-COLS = "id,ts,estacion,pieza,veredicto,defecto,confianza,vista,medida_mm,fuente,usuario"
+COLS = "id,ts,estacion,pieza,veredicto,defecto,confianza,vista,medida_mm,fuente,usuario,kind,sample_id,analysis_json"
 
 
 @app.get("/api/history")
@@ -308,10 +438,12 @@ def history(request: Request, estacion: str = "", defecto: str = "", veredicto: 
             desde: str = "", hasta: str = "", limit: int = 50, offset: int = 0):
     current_user(request)
     w, a = _filters(estacion, defecto, veredicto, desde, hasta)
-    conn = request.app.state.conn
-    total = conn.execute(f"SELECT COUNT(*) FROM inspecciones{w}", a).fetchone()[0]
-    rows = conn.execute(f"SELECT {COLS}, svg IS NOT NULL AS tiene_img FROM inspecciones{w} ORDER BY ts DESC LIMIT ? OFFSET ?",
-                        a + [min(limit, 500), offset]).fetchall()
+    # Cada petición tiene su conexión: el simulador escribe en paralelo y la UI
+    # consulta varias estaciones a la vez. No compartir cursores entre hilos.
+    with closing(db()) as conn:
+        total = conn.execute(f"SELECT COUNT(*) FROM inspecciones{w}", a).fetchone()[0]
+        rows = conn.execute(f"SELECT {COLS}, (svg IS NOT NULL OR image_blob IS NOT NULL) AS tiene_img FROM inspecciones{w} ORDER BY ts DESC,id DESC LIMIT ? OFFSET ?",
+                            a + [max(1, min(limit, 500)), max(0, offset)]).fetchall()
     return {"total": total, "items": [public(dict(r)) for r in rows]}
 
 
@@ -320,11 +452,15 @@ def history_csv(request: Request, estacion: str = "", defecto: str = "", veredic
                 desde: str = "", hasta: str = ""):
     current_user(request)
     w, a = _filters(estacion, defecto, veredicto, desde, hasta)
-    rows = request.app.state.conn.execute(f"SELECT {COLS} FROM inspecciones{w} ORDER BY ts DESC", a).fetchall()
+    with closing(db()) as conn:
+        rows = conn.execute(f"SELECT {COLS} FROM inspecciones{w} ORDER BY ts DESC", a).fetchall()
     buf = io.StringIO()
     wr = csv.writer(buf)
     wr.writerow(COLS.split(","))
-    wr.writerows([tuple(r) for r in rows])
+    for r in rows:
+        item=dict(r)
+        if item.get('kind')=='evaluacion':item['confianza']=None
+        wr.writerow([item[k] for k in COLS.split(',')])
     return Response(buf.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": "attachment; filename=historial_inspecciones.csv"})
 
@@ -333,24 +469,34 @@ def history_csv(request: Request, estacion: str = "", defecto: str = "", veredic
 def stats(request: Request, horas: int = 24):
     current_user(request)
     since = (datetime.now(timezone.utc) - timedelta(hours=horas)).isoformat(timespec="seconds")
-    conn = request.app.state.conn
     out = {}
-    for s in STATIONS:
-        rows = conn.execute("SELECT veredicto, COUNT(*) n FROM inspecciones WHERE estacion=? AND ts>=? GROUP BY veredicto",
-                            (s, since)).fetchall()
-        counts = {r["veredicto"]: r["n"] for r in rows}
-        top = conn.execute("SELECT defecto, COUNT(*) n FROM inspecciones WHERE estacion=? AND ts>=? AND veredicto='DEFECTO'"
-                           " GROUP BY defecto ORDER BY n DESC LIMIT 3", (s, since)).fetchall()
-        out[s] = {"conteo": counts, "top": [{"defecto": r["defecto"], "nombre": DEFECTS[r["defecto"]][0], "n": r["n"]} for r in top]}
+    with closing(db()) as conn:
+        for s in STATIONS:
+            rows = conn.execute("SELECT veredicto, COUNT(*) n FROM inspecciones WHERE kind<>'simulacion' AND estacion=? AND ts>=? GROUP BY veredicto",
+                                (s, since)).fetchall()
+            counts = {r["veredicto"]: r["n"] for r in rows}
+            top = conn.execute("SELECT defecto, COUNT(*) n FROM inspecciones WHERE kind<>'simulacion' AND estacion=? AND ts>=? AND veredicto='DEFECTO'"
+                               " AND defecto IS NOT NULL GROUP BY defecto ORDER BY n DESC LIMIT 3", (s, since)).fetchall()
+            out[s] = {"conteo": counts, "top": [{"defecto": r["defecto"], "nombre": DEFECTS[r["defecto"]][0], "n": r["n"]} for r in top]}
     return out
 
 
 @app.get("/api/image/{iid}")
-def image(request: Request, iid: int):
-    current_user(request)
-    row = request.app.state.conn.execute("SELECT svg FROM inspecciones WHERE id=?", (iid,)).fetchone()
-    if not row or not row["svg"]:
+def image(request: Request, iid: int, overlay: bool=False):
+    api_actor(request)
+    with closing(db()) as conn:
+        row = conn.execute("SELECT svg,image_blob,image_mime,analysis_json FROM inspecciones WHERE id=?", (iid,)).fetchone()
+    if not row or not (row["svg"] or row['image_blob']):
         raise HTTPException(404, "Sin imagen")
+    if row['image_blob']:
+        if overlay and row['analysis_json']:
+            im=Image.open(io.BytesIO(row['image_blob'])).convert('RGB');draw=ImageDraw.Draw(im)
+            for r in json.loads(row['analysis_json']).get('regions',[]):
+                draw.rectangle(r['bbox_xyxy'],outline='#e77732',width=max(2,im.width//500))
+                draw.text((r['bbox_xyxy'][0],max(0,r['bbox_xyxy'][1]-14)),r['id'],fill='#e77732')
+            buf=io.BytesIO();im.save(buf,format='JPEG',quality=93)
+            return Response(buf.getvalue(),media_type='image/jpeg',headers={'Cache-Control':'private, no-store'})
+        return Response(row['image_blob'],media_type=row['image_mime'],headers={'Cache-Control':'private, no-store'})
     return Response(row["svg"], media_type="image/svg+xml", headers={"Cache-Control": "private, max-age=86400"})
 
 
@@ -371,6 +517,7 @@ async def manual(request: Request):
           "pieza": str(body.get("pieza") or "manual")[:40], "veredicto": veredicto, "defecto": defecto,
           "confianza": 1.0, "vista": "instrumento", "medida_mm": body.get("medida_mm"),
           "fuente": "instrumento", "usuario": user["usuario"], "svg": None}
-    ev["id"] = insert(request.app.state.conn, ev)
+    with closing(db()) as conn:
+        ev["id"] = insert(conn, ev)
     await broadcast(public(ev))
     return JSONResponse(public(ev), status_code=201)

@@ -1,0 +1,108 @@
+Actúa como responsable de generación y revisión visual de un dataset sintético
+para inspección industrial de hojas de machete latino, antes de colocar la cacha.
+Necesitamos clasificar defectos y localizar sus regiones. El material es demostrativo:
+no acredita desempeño industrial ni precisión sobre piezas reales.
+
+REFERENCIAS
+Te adjuntaré imágenes OK por vista y ejemplos existentes. Conserva el producto:
+forma, proporciones, punta, filo, lomo, espiga metálica expuesta y perforaciones.
+Los ejemplos defectuosos son orientativos. Si contradicen las definiciones de abajo,
+no los copies. Si falta una referencia de una vista, indícalo; no inventes geometría
+oculta ni afirmes que conoces la estación.
+
+CAPTURAS: NO TIENES CONTEXTO EXTERNO
+Pieza detenida, sin cacha, sobre soporte gris mate uniforme. Captura técnica de
+inspección, sin personas, herramientas, cámaras, sensores, reglas ni sujeciones que
+oculten la hoja. Imagen completa y enfocada; sin textos, logotipos o cajas incrustadas.
+
+S — SUPERFICIE: cámara fija exactamente encima de la hoja, eje óptico perpendicular
+a su cara ancha. Punta a la izquierda, espiga a la derecha, lomo arriba y filo abajo.
+Pieza horizontal y completa, 85–90 % del ancho del encuadre, con margen por todos
+los lados. No vista oblicua. Fondo gris mate sólido. Luz neutra difusa más componente
+lateral suave; sin reflejos saturados. Acabado fino con grano y reflexión normales.
+Resolución y encuadre constantes; sin desenfoque de profundidad de campo.
+
+C — CANTO: la cara ancha de la hoja permanece aproximadamente horizontal. Cámara
+a la altura de su plano, mirando horizontalmente desde un lado largo; eje óptico
+perpendicular al eje longitudinal del machete. Solo se aprecia su perfil delgado
+completo, de punta izquierda a espiga derecha, no su cara ancha. Fondo uniforme de
+buen contraste. Conserva exactamente el apoyo de la referencia OK; no añadas,
+quites ni muevas soportes. No inclines la cámara para enseñar más superficie.
+
+T — TORSIÓN EXPLORATORIA: usa exclusivamente una referencia oblicua/desde la punta
+que yo aporte. Conserva cámara y apoyo. Una generación no demuestra torsión 3D ni
+permite medir un ángulo. Etiqueta tentativa; rechaza si solo parece una punta
+levantada, una inclinación rígida o un arco longitudinal. No simules mediciones,
+mapas de profundidad ni pares multivista calibrados a partir de estas imágenes.
+
+DEFINICIONES OPERATIVAS DEL EXPERIMENTO
+1. Golpes [S]: una o pocas abolladuras cóncavas poco profundas, irregulares y locales.
+   Metal continuo, sin pérdida de material, con textura continua en la depresión.
+   No cráteres perfectos, agujeros, manchas pintadas, bultos convexos ni simples rayones.
+2. Huellas [S]: marcas de contacto con mordaza o herramienta, bandas tenues de
+   presión/rozamiento que alteran localmente el acabado. No huellas dactilares,
+   óxido, grasa ni suciedad; no convertir toda la hoja en mal pulido.
+3. Poros [S]: grupo localizado de pequeñas cavidades irregulares, con bordes y
+   sombreado sutiles. Tamaños/separaciones variables. No puntos negros planos,
+   tinta, perforaciones pasantes o corrosión generalizada. Si parecen pintados, rechaza.
+4. Ondulado del lomo [S]: ondas locales suaves en el contorno del borde opuesto
+   al filo, dentro del plano de la hoja. No ondas dibujadas sobre la superficie,
+   alteración del filo ni arco global fuera del plano.
+5. Enconchados [C]: para esta demo, arco longitudinal amplio fuera del plano,
+   continuo y suave, conservando espesor aparente. No bulto local ni torsión.
+   No lograrlo cambiando la cámara, el apoyo o la inclinación rígida de toda la pieza.
+6. Torcido [T]: rotación progresiva de secciones transversales alrededor del eje
+   longitudinal. No confundir con hoja arqueada. Si no es interpretable, guarda el
+   intento como rechazado, sin forzar una etiqueta.
+7. Mal pulido [S]: zona con grano abrasivo más grueso, irregular o de dirección
+   distinta al acabado normal. Acero trabajado físicamente plausible. No suciedad,
+   desenfoque, quemado ni manchas planas; el control tampoco debe ser un espejo perfecto.
+8a. Ampollada [C]: relieve convexo localizado visible como aumento local del perfil
+    superior, con el resto sin arco global. No gotas, bolas, plástico ni concavidad
+    de golpe. Representación visual tentativa; no prueba un mecanismo metalúrgico.
+8b. Quemada [S]: coloración térmica localizada y gradual, con tonos moderados
+    paja/marrón/azul/violeta. Superficie continua, sin cráteres, ampollas, llamas ni
+    metal fundido. No cubrir toda la hoja. Guardar el subtipo separado de ampollada.
+
+TRABAJO POR LOTES
+Primero presenta el inventario propuesto. Empieza con 12 imágenes: 6 controles OK
+de superficie con variaciones normales y 6 variantes con un solo defecto: 2 golpes,
+2 poros, 1 huella de herramienta y 1 mal pulido. Una imagen por archivo; sin collages.
+Después de mi revisión, amplía a quemado, ondulado y canto. Solo cuando los ejemplos
+individuales sean consistentes, añade combinaciones de dos defectos con ambas etiquetas.
+
+Genera NUEVAS BASES OK, además de editar las que adjunto. Mantén SKU y cámara; una
+base nueva tiene pequeñas variaciones normales de acero y es una nueva generación,
+no una copia con otro fondo, brillo, tamaño o rotación. Propón al menos 5 familias
+nuevas como lote exploratorio; esto no asegura independencia real ni suficiencia
+estadística. No afirmes que son fotografías de diferentes piezas reales.
+
+Cada variante parte de una base OK, cambia solo lo necesario y conserva el control.
+No encadenes ediciones sobre un defecto salvo para ejemplos multidefecto solicitados.
+Distribuye defectos entre punta, centro y talón sin asociar una ubicación con una clase.
+Usa dos severidades visuales sin atribuirles medidas físicas. Conserva cámara, fondo,
+apoyo y apariencia fuera del defecto; rechaza cambios adicionales del generador.
+
+Incluye controles difíciles: reflejos suaves y variación normal de grano/exposición.
+No etiquetarlos como defectos. Distribuye condiciones válidas entre todas las clases
+para evitar atajos. Fotos desenfocadas, saturadas u ocluidas van a un conjunto aparte
+de captura no evaluable; no son producto OK.
+
+REVISIÓN Y ENTREGA
+Revisa antes de aceptar: cámara, forma, espiga, apoyo, acabado, un solo defecto y
+plausibilidad. Rechaza mezclas no solicitadas, golpes convexos, poros pintados,
+huellas dactilares o torsiones ambiguas. Guarda los rechazos con motivo. El nombre
+pedido o el prompt no bastan para aceptar la imagen.
+
+Por imagen entrega archivo, id, source_type=synthetic, family_id, parent_id,
+view_id, sku, etiqueta_solicitada, etiquetas_observadas_tentativas, severidad_visual,
+ubicacion_descriptiva, prompt_exacto, aceptada_o_rechazada y motivo_de_revision.
+Si puedes anotar la región en la imagen final, entrega cajas/máscaras en archivo
+separado con coordenadas y tamaño de imagen. Son propuestas pendientes de revisión;
+no inventes coordenadas a partir del texto. La imagen de entrenamiento queda limpia.
+
+Todos los descendientes, recortes, aumentos y vistas vinculadas a una base conservan
+el mismo split_group. No repartir una familia entre entrenamiento, validación y
+prueba ni presentar aumentos de una foto como un test independiente.
+No entrenes ni declares precisión: amplía y revisa el dataset. Empieza con el plan
+del primer lote y las referencias que vas a usar.
