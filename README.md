@@ -5,7 +5,7 @@ Inspección visual asistida por IA para la estación de Enderezado (PC08) de IMA
 - **Sitio del proyecto (destino del QR del reporte ejecutivo):** https://miorlear.github.io/imacasa-pc08-lupa/
   Animación, demo, plan a 6 meses, ruta crítica, actores, riesgos, presupuesto con fuentes y retorno.
 - **Reporte detallado, Entrega 2 (versión pública):** [`docs/entrega2/Reporte_Detallado_Lupa_PC08.pdf`](docs/entrega2/Reporte_Detallado_Lupa_PC08.pdf)
-- **Reporte ejecutivo, Entrega 2:** 2 páginas con QR al sitio. Solo en el repositorio privado, porque incluye una foto de la visita.
+- **Reporte ejecutivo, Entrega 2 (para imprimir):** [`docs/entrega2/Reporte_Ejecutivo_Lupa_PC08.pdf`](docs/entrega2/Reporte_Ejecutivo_Lupa_PC08.pdf), 2 páginas tamaño carta con QR al sitio. La versión pública cambia la foto de la visita por una captura de la demo; la original está en el repositorio privado.
 - **Prueba de concepto animada:** https://miorlear.github.io/imacasa-pc08-lupa/animacion/
 - **Checkpoint 1 (versión pública):** [`docs/reporte/CP1_EquipoLupa_PC08_publico.pdf`](docs/reporte/CP1_EquipoLupa_PC08_publico.pdf)
 
