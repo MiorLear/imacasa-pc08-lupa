@@ -1,31 +1,33 @@
 # Equipo Lupa - IMACASA PC08
-#   mock-service : servicio evaluado (/health, /info) -> puerto 8000, expuesto por el tunel
-#   ui           : prototipo de interfaz (login, en vivo, historial) -> puerto 8080, solo local
+# Un solo servicio detrás del túnel:
+#   API  : /health (público), /info y /predict (HTTP Basic API_USER:API_TOKEN o Bearer API_TOKEN)
+#   Panel: /login, /app (usuarios de UI_USERS)
+# Puerto 8000 -> túnel ngrok; 8080 -> mismo servicio para uso local.
+# mock-service/ queda como referencia histórica del Checkpoint 1 y ya no se levanta.
 services:
-  mock-service:
-    build: ./mock-service
-    image: lupa-pc08-mock:0.1.0
-    ports: ["127.0.0.1:8000:8000"]
-    environment:
-      API_TOKEN: ${API_TOKEN:?define API_TOKEN en .env}
-      EQUIPO: ${EQUIPO:-Lupa}
-      ESTACION: "PC08 Enderezado"
-      VERSION: "0.1.0"
-    restart: unless-stopped
   ui:
     build: ./ui
-    image: lupa-pc08-ui:0.1.0
-    ports: ["127.0.0.1:8080:8080"]
+    image: lupa-pc08:0.4.0
+    ports:
+      - "127.0.0.1:8000:8080"
+      - "127.0.0.1:8080:8080"
     environment:
+      API_TOKEN: ${API_TOKEN:?define API_TOKEN en .env}
+      API_USER: ${API_USER:-lupa}
+      EQUIPO: ${EQUIPO:-Lupa}
       UI_USERS: ${UI_USERS:?define UI_USERS en .env}
       SESSION_SECRET: ${SESSION_SECRET:-}
-      API_TOKEN: ${API_TOKEN:?define API_TOKEN en .env}
       DATASET_DIR: /app/dataset
-      MODEL_DIR: ${MODEL_CONTAINER_DIR:-}
+      # El paquete del modo (b) viaja dentro de la imagen (ui/models/pc08-modeb).
+      MODEB_DIR: ${MODEB_DIR:-/app/models/pc08-modeb}
     volumes:
       - ui-data:/app/data
       - ${DATASET_DIR:-./ui/data/dataset}:/app/dataset:ro
-      - ${MODEL_DIR:-./ui/data/models}:/app/models:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/health',timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     restart: unless-stopped
 volumes:
   ui-data:

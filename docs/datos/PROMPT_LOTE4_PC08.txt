@@ -1,0 +1,155 @@
+LOTE 4 · AMPLIACIÓN DEL DATASET SINTÉTICO PC08 (familias nuevas y balanceadas)
+
+Actúa como responsable de generación y revisión visual de un dataset sintético
+para inspección de hojas de machete latino antes de colocar la cacha. El material
+es demostrativo: no acredita desempeño industrial ni precisión sobre piezas reales.
+No entrenes modelos ni declares precisión: solo genera, revisa y documenta.
+
+MATERIALES
+Recibirás Referencias_PC08_Lote4.zip (o, si no puedes abrir ZIP, las imágenes de
+la carpeta adjuntar_directo/). Empieza por LEEME.md y CONTACTO.jpg. Antes de
+generar, di cuántas referencias pudiste abrir y qué IDs usarás. No afirmes haber
+visto una imagen si solo leíste su nombre o el índice. Las definiciones de este
+texto mandan sobre los ejemplos si un ejemplo resulta ambiguo.
+
+POR QUÉ ESTE LOTE
+Ya existen 51 imágenes en 11 familias. El problema no es la cantidad total, sino
+que cada familia contiene solo algunos defectos: al reservar familias completas
+para prueba faltan positivos de poros y ondulado. Este lote crea FAMILIAS NUEVAS
+COMPLETAS: cada familia de superficie trae su base OK, un OK difícil y los seis
+defectos de superficie por separado; cada familia de canto trae OK, enconchado y
+ampollada. Así cualquier familia puede servir de prueba con todas las clases.
+
+CAPTURAS (igual que lotes anteriores)
+Pieza detenida, sin cacha, espiga metálica expuesta con sus perforaciones, sobre
+soporte gris mate uniforme. Sin personas, manos, herramientas, reglas, textos,
+logotipos ni cajas dibujadas. Una imagen por archivo, sin collages. Imagen nítida.
+Tamaño de salida constante dentro de cada vista (preferible 1376×768 px).
+
+S — SUPERFICIE: cámara exactamente encima de la hoja, eje óptico perpendicular a
+la cara ancha. Punta a la IZQUIERDA, espiga a la DERECHA, lomo ARRIBA, filo ABAJO.
+Pieza horizontal y completa, 85–90 % del ancho, con margen en todos los lados.
+Luz neutra difusa con componente lateral suave; sin reflejos saturados.
+C — CANTO: cara ancha horizontal; cámara a la altura de su plano mirando desde
+un lado largo. Solo el perfil delgado, punta izquierda, espiga derecha. Fondo
+uniforme de buen contraste. Conserva exactamente el apoyo de la referencia OK.
+
+DEFINICIONES (resumen; mismas que lotes 1–3)
+Golpes [S]: abolladura cóncava poco profunda, irregular y local; metal continuo, grano
+  continuo dentro. No cráter circular grande, agujero, mancha, bulto convexo ni rayón.
+Huellas [S]: bandas tenues de presión/rozamiento de mordaza o herramienta. No huellas
+  dactilares, óxido, grasa ni suciedad.
+Poros [S]: grupo localizado de pequeñas cavidades irregulares con sombreado sutil.
+  No puntos negros planos, tinta, perforaciones pasantes ni corrosión general.
+Ondulado del lomo [S]: ondas suaves en el CONTORNO del lomo (borde superior, opuesto
+  al filo), dentro del plano. No ondas dibujadas en la cara ni alteración del filo.
+Mal pulido [S]: zona de grano abrasivo más grueso, irregular o de otra dirección.
+  No suciedad, desenfoque, quemado ni manchas planas.
+Quemada [S]: coloración térmica local y gradual (paja/marrón/azul/violeta moderados),
+  superficie lisa con grano visible. No cubre la hoja; sin ampollas ni cráteres.
+Enconchados [C]: arco longitudinal amplio, continuo y suave fuera del plano,
+  espesor aparente constante. No bulto local, torsión ni cámara/apoyo cambiados.
+Ampollada [C]: relieve convexo localizado en el perfil superior; resto sin arco.
+  No gotas, bolas ni concavidad.
+OK difícil [S]: pieza sin defecto con una condición válida que confunde: reflejo
+  lateral suave y alargado, leve variación de exposición o de dirección/intensidad
+  normal del grano. Se etiqueta OK. No debe parecer quemada, mal pulido ni golpe.
+NO se genera Torcido en este lote.
+
+PLAN DEL LOTE (66 imágenes aceptadas, en tres entregas)
+
+Entrega 4A — superficie, familias sg_s08, sg_s09, sg_s10 (24 imágenes)
+Entrega 4B — superficie, familias sg_s11, sg_s12, sg_s13 (24 imágenes)
+Por cada familia S (8 imágenes):
+  pc08_l4_sNN_ok          base OK NUEVA (nueva generación, no copia de otra base)
+  pc08_l4_sNN_okdificil   OK difícil derivado de esa base
+  pc08_l4_sNN_golpe       un golpe
+  pc08_l4_sNN_huella      una huella
+  pc08_l4_sNN_poros       un grupo de poros
+  pc08_l4_sNN_ondulado    ondulado del lomo
+  pc08_l4_sNN_malpulido   una zona mal pulida
+  pc08_l4_sNN_quemada     una zona quemada
+(NN = 08 … 13). Cada variante parte de la base OK de SU familia, cambia solo el
+defecto pedido y nada más. No encadenes ediciones (no edites una variante defectuosa).
+
+Ubicación y severidad obligatorias, para que la posición no delate la clase
+(P = tercio de la punta, C = centro, T = talón cerca de la espiga; L = leve, M = moderada):
+
+  familia  golpe  huella  poros  ondulado  malpulido  quemada  okdificil(reflejo)
+  s08      P-M    C-L     T-L    C-M       T-M        P-L      C
+  s09      C-L    T-M     P-M    T-L       P-L        C-M      P
+  s10      T-M    P-L     C-L    P-M       C-M        T-L      T
+  s11      P-L    T-L     C-M    T-M       P-M        C-L      C
+  s12      C-M    P-M     T-M    P-L       T-L        T-M      P
+  s13      T-L    C-M     P-L    C-L       C-L        P-M      T
+
+Entrega 4C — canto, familias sg_c06 … sg_c11 (18 imágenes)
+Por cada familia C (3 imágenes):
+  pc08_l4_cNN_ok          base OK de canto NUEVA
+  pc08_l4_cNN_enconchado  arco longitudinal (alternar leve/moderado entre familias)
+  pc08_l4_cNN_ampollada   relieve local; ubicación: c06 P, c07 C, c08 T, c09 P, c10 C, c11 T
+
+BASES NUEVAS
+Cada base OK nueva es una generación distinta a partir de la referencia OK de la
+vista: mismo SKU, cámara y fondo, con pequeñas variaciones normales de acero
+(grano, tono, brillo moderado, leves diferencias de pulido). No basta cambiar fondo,
+brillo, tamaño, rotación o espejar. No afirmes que son piezas reales diferentes.
+Las 6 bases S deben verse distintas entre sí al compararlas lado a lado.
+
+REVISIÓN ANTES DE ACEPTAR (por imagen)
+Orientación (punta izquierda, lomo arriba), pieza completa, espiga con sus perforaciones,
+fondo y cámara iguales a la base, UN solo defecto y del tipo pedido, sin cambios
+extra del generador fuera de la zona. Si falla, genera de nuevo y guarda el intento
+en rechazos/ con su motivo. Si tras 3 intentos no sale, deja el hueco declarado; no
+aceptes una imagen dudosa para completar la tabla.
+
+FORMATO DE ENTREGA (uno por entrega: Lote4A, Lote4B, Lote4C)
+ZIP llamado Lote4A_PC08_Dataset_Sintetico.zip (igual 4B, 4C) con:
+  images/<id>.jpg|png         solo aceptadas, limpias, sin marcas
+  rechazos/<id>_rejNN.jpg     intentos rechazados
+  manifest_lote4a.json        (4b, 4c)
+  anotaciones_propuestas_lote4a.json
+  contacto_lote4a.jpg         hoja de contacto
+
+manifest_lote4X.json = {"dataset": "...", "split_policy": "...", "summary": {...},
+ "images": [ {
+   "archivo": "images/pc08_l4_s08_golpe.jpg",
+   "id": "pc08_l4_s08_golpe",
+   "source_type": "synthetic",
+   "family_id": "fam_s08",
+   "parent_id": "pc08_l4_s08_ok",            (la base usa la referencia de la que partió)
+   "split_group": "sg_s08",
+   "view_id": "S",
+   "sku": "machete_latino_sin_cacha",
+   "etiqueta_solicitada": "Golpes",
+   "etiquetas_observadas_tentativas": ["Golpes"],
+   "severidad_visual": "moderada",
+   "ubicacion_descriptiva": "punta",
+   "prompt_exacto": "...",
+   "aceptada_o_rechazada": "aceptada",
+   "motivo_de_revision": "...",
+   "width_px": 1376, "height_px": 768,
+   "sha256": "<hash del archivo, o null si no puedes calcularlo>"
+ } ] }
+Etiquetas válidas en etiquetas_observadas_tentativas (usar exactamente):
+  "OK", "Golpes", "Huellas", "Poros", "Ondulado del lomo", "Mal pulido",
+  "Hoja ampollada/quemada: quemada", "Enconchados: curvatura_longitudinal",
+  "Hoja ampollada/quemada: ampollada"
+Si una imagen muestra más de un defecto, NO la aceptes: este lote es de defecto único.
+
+anotaciones_propuestas_lote4X.json = {"status": "propuesta_pendiente_revision",
+ "annotations": [ {"id": "...", "archivo": "...", "view_id": "S", "width_px": ..,
+   "height_px": .., "regions": [ {"label": "...", "severidad_visual": "...",
+   "bbox_xyxy": [x0, y0, x1, y1], "ubicacion": "punta|centro|talon"} ] } ] }
+Solo cajas que hayas comprobado mirando la imagen final; coordenadas en píxeles de
+esa imagen. Si no puedes ubicarla con confianza, omite la caja (no la inventes).
+Las imágenes OK no llevan anotación.
+
+Todos los descendientes de una base comparten split_group. No repartas una familia
+entre entregas. No decidas qué familias son de entrenamiento o prueba: eso se
+decide al importar.
+
+EMPIEZA ASÍ
+1. Confirma las referencias que abriste.
+2. Muestra el inventario de la entrega 4A (24 filas: id, clase, ubicación, severidad).
+3. Espera mi visto bueno, genera la base OK de sg_s08 y muéstramela antes de sus variantes.
